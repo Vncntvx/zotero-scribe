@@ -1,0 +1,11 @@
+.vscode
+.scaffold
+build
+logs
+node_modules
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Generated build output
+.scaffold

@@ -1,0 +1,31 @@
+#gpt-tab-prompts .quick-prompt-badge-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#gpt-tab-prompts .quick-prompt-badge {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--prompt-badge-color) 30%,
+      var(--material-background)
+    );
+  border-radius: 4px;
+  background: color-mix(
+    in srgb,
+    var(--prompt-badge-color) 10%,
+    var(--material-background)
+  );
+  color: color-mix(in srgb, var(--prompt-badge-color) 55%, var(--fill-primary));
+  font-size: 0.85em;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

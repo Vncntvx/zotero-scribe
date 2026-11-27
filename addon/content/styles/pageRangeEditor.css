@@ -1,0 +1,94 @@
+html,
+body {
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
+}
+#ai-pdf-page-settings {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0 1em;
+  padding: 16px 0 4px;
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
+  border-top: var(--material-panedivider);
+}
+#ai-pdf-page-settings * {
+  box-sizing: border-box;
+}
+#ai-pdf-page-settings-header {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+#ai-pdf-page-settings-title {
+  color: var(--fill-primary);
+  font-weight: 600;
+}
+#ai-pdf-page-settings-description {
+  overflow: hidden;
+  color: var(--fill-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ai-pdf-page-mode-row,
+#ai-pdf-page-range-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 34px;
+}
+#ai-pdf-page-mode-label,
+#ai-pdf-page-range-label {
+  min-width: 0;
+  color: var(--fill-primary);
+}
+#ai-pdf-page-mode {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--material-border);
+  border-radius: 5px;
+  justify-self: start;
+}
+#ai-pdf-page-mode button {
+  min-width: 84px;
+  min-height: 30px;
+  padding: 4px 12px;
+  color: var(--fill-secondary);
+  background: var(--material-sidepane);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#ai-pdf-page-mode button + button {
+  border-left: var(--material-panedivider);
+}
+#ai-pdf-page-mode button[aria-pressed="true"] {
+  color: var(--accent-blue);
+  background: var(--accent-blue10);
+  font-weight: 500;
+}
+#ai-pdf-page-range-row[hidden] {
+  display: none;
+}
+#ai-pdf-page-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  justify-self: start;
+}
+#ai-pdf-page-range-inputs input {
+  width: 76px;
+  min-height: 30px;
+  padding: 3px 7px;
+  color: var(--fill-primary);
+  background: var(--material-background);
+  border: var(--material-border);
+  border-radius: 4px;
+}
+#ai-pdf-page-count {
+  color: var(--fill-secondary);
+  white-space: nowrap;
+}

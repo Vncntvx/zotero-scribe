@@ -1,0 +1,15 @@
+/* Chrome-only widget rules must be loaded from chrome://, not pane fragments. */
+@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+
+@media (-moz-platform: macos) {
+  #zotero-prefpane-zoterogpt checkbox > .checkbox-check {
+    flex: 0 0 16px;
+    width: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    height: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    margin-inline-start: 0;
+  }
+}

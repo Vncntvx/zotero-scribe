@@ -1,0 +1,2 @@
+note-sidenav =
+  .label = GPT

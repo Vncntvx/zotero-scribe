@@ -1,0 +1,193 @@
+#__POPOVER_ID__ {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483647;
+  overflow: visible;
+  border: var(--material-border50, 1px solid var(--fill-quarternary));
+  border-radius: var(--gpt-detail-radius, 12px);
+  background: var(--material-background, var(--material-main-surface));
+  color: var(--fill-primary);
+  box-shadow: var(--gpt-detail-shadow, 0 6px 24px var(--fill-quarternary));
+  font-family: inherit;
+  font-size: var(--gpt-detail-secondary-size, max(13px, 0.93rem));
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+#__POPOVER_ID__[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+#__POPOVER_ID__::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(var(--citation-arrow-x, 24px) - 7px);
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border-left: inherit;
+  border-top: inherit;
+  background: inherit;
+}
+#__POPOVER_ID__[data-placement="above"] {
+  transform: translateY(4px);
+}
+#__POPOVER_ID__[data-visible="true"][data-placement="above"] {
+  transform: translateY(0);
+}
+#__POPOVER_ID__[data-placement="above"]::before {
+  top: auto;
+  bottom: -7px;
+  border: 0;
+  border-right: inherit;
+  border-bottom: inherit;
+}
+#__POPOVER_ID__ .citation-popover-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+#__POPOVER_ID__ .citation-popover-header {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 28px;
+  gap: 10px;
+  align-items: start;
+  padding: var(--gpt-detail-padding, 12px);
+  border-bottom: var(
+    --material-border50,
+    1px solid color-mix(in srgb, var(--fill-quarternary) 55%, transparent)
+  );
+}
+#__POPOVER_ID__ .citation-popover-number {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  border-radius: 3px;
+  background: var(--material-mix-quinary, var(--fill-quinary));
+  color: var(--accent-blue);
+  font-size: inherit;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#__POPOVER_ID__ .citation-popover-number-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+#__POPOVER_ID__:hover .citation-popover-number-label,
+#__POPOVER_ID__:focus-within .citation-popover-number-label {
+  opacity: 0;
+}
+#__POPOVER_ID__:hover .citation-popover-number-icon,
+#__POPOVER_ID__:focus-within .citation-popover-number-icon {
+  opacity: 1;
+}
+#__POPOVER_ID__ .citation-popover-number:focus-visible {
+  outline: 2px solid var(--fill-secondary);
+  outline-offset: 2px;
+}
+#__POPOVER_ID__ .citation-popover-details {
+  min-width: 0;
+}
+#__POPOVER_ID__ .citation-popover-title,
+#__POPOVER_ID__ .citation-popover-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#__POPOVER_ID__ .citation-popover-title {
+  color: var(--fill-primary);
+  font-size: var(--gpt-detail-text-size, max(14px, 1rem));
+  font-weight: 600;
+  line-height: 1.4;
+}
+#__POPOVER_ID__ .citation-popover-meta {
+  margin-top: 3px;
+  color: var(--fill-secondary);
+  font-size: var(--gpt-detail-meta-size, max(12px, 0.86rem));
+}
+#__POPOVER_ID__ .citation-popover-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  color: var(--fill-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+#__POPOVER_ID__ .citation-popover-icon-button {
+  box-sizing: border-box;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  max-width: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  margin: 0;
+  padding: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+#__POPOVER_ID__ .citation-popover-icon-button:hover,
+#__POPOVER_ID__ .citation-popover-icon-button:focus-visible {
+  background: var(--material-mix-quarternary, var(--fill-quarternary));
+  color: var(--fill-primary);
+  outline: none;
+}
+#__POPOVER_ID__ .citation-popover-icon-button:focus-visible {
+  outline: 2px solid var(--fill-secondary);
+  outline-offset: 2px;
+}
+#__POPOVER_ID__ .citation-popover-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+#__POPOVER_ID__ .citation-popover-excerpt {
+  /* The card lives outside the chat's selectable subtree in Zotero's chrome document. */
+  -moz-user-select: text;
+  user-select: text;
+  cursor: text;
+  margin: 10px var(--gpt-detail-padding, 12px) var(--gpt-detail-padding, 12px);
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid var(--color-border, var(--fill-quarternary));
+  color: var(--fill-primary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 430px) {
+  #__POPOVER_ID__ .citation-popover-header {
+    grid-template-columns: 24px minmax(0, 1fr) 28px;
+    gap: 8px;
+  }
+  #__POPOVER_ID__ .citation-popover-number {
+    width: 24px;
+    height: 24px;
+  }
+}

@@ -1,0 +1,80 @@
+/* Reader semantic text variables support light and dark themes. */
+.rag-response-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  width: 100%;
+  max-width: 100%;
+  margin: 4px 0 8px;
+  color: var(--fill-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rag-response-progress-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rag-answer-now {
+  flex: none;
+  margin: 0;
+  padding: 3px 9px;
+  min-height: 26px;
+  border: var(--material-border);
+  border-radius: 5px;
+  background: var(--material-button);
+  color: var(--fill-primary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rag-answer-now:hover {
+  background: var(--material-mix-quinary);
+}
+.rag-answer-now:disabled {
+  color: var(--fill-secondary);
+  cursor: default;
+}
+.rag-answer-now[hidden] {
+  display: none;
+}
+.rag-response-progress[hidden] {
+  display: none;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .rag-response-progress-label {
+    background-image: linear-gradient(
+      105deg,
+      var(--fill-secondary) 0%,
+      var(--fill-secondary) 40%,
+      var(--fill-primary) 49%,
+      var(--fill-primary) 51%,
+      var(--fill-secondary) 60%,
+      var(--fill-secondary) 100%
+    );
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: rag-progress-sweep 2.6s linear infinite;
+  }
+}
+@keyframes rag-progress-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  75%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .rag-response-progress-label {
+    animation: none;
+    background: none;
+    color: var(--fill-secondary);
+  }
+}
