@@ -4,6 +4,11 @@ import pkg from "./package.json";
 export default defineConfig({
   updateURL:
     "https://github.com/Vncntvx/zotero-scribe/releases/download/update/update.json",
+  release: {
+    github: {
+      updater: "update",
+    },
+  },
   source: ["src", "addon"],
   dist: ".scaffold/build",
   name: pkg.config.addonName,
