@@ -1,7 +1,7 @@
 import { assert } from "chai";
-import { installProActions } from "../src/modules/pro";
+import { installBuiltinActions } from "../src/modules/actions";
 
-describe("built-in GPT actions", function () {
+describe("built-in AI actions", function () {
   it("attaches selected PDF context and registers without entitlement", async function () {
     const state: { pages?: unknown } = {};
     const calls: Array<{
@@ -38,11 +38,11 @@ describe("built-in GPT actions", function () {
         },
       },
     };
-    const dispose = installProActions({
+    const dispose = installBuiltinActions({
       window: window as unknown as Window,
       addon: {},
     });
-    const actions = window.Meet.Global.proActions as Record<
+    const actions = window.Meet.Global.builtinActions as Record<
       string,
       (items: unknown[]) => Promise<unknown>
     >;
@@ -59,6 +59,6 @@ describe("built-in GPT actions", function () {
     assert.deepEqual(calls[0].pages, { startPageIndex: 0, endPageIndex: 2 });
     assert.include(calls[0].prompt, "Paper");
     dispose();
-    assert.isUndefined(window.Meet.Global.proActions);
+    assert.isUndefined(window.Meet.Global.builtinActions);
   });
 });

@@ -9,42 +9,57 @@ export interface WebPageResult {
   fetchedAt: string;
 }
 
+const MAX_REDIRECTS = 5;
+
 /**
- * Fetches public HTTPS pages as text. Private, loopback and non-HTTPS hosts are
- * rejected before any request; a response is only marked verified after a
- * successful HTTP status and a still-public final URL.
+ * Fetches public HTTPS pages as text. Redirects are followed manually so every
+ * hop is checked before the next request; IPv4/IPv6 literals and DNS answers
+ * are rejected when they point at loopback, link-local, private or reserved
+ * addresses. DNS is resolved immediately before each request, which narrows
+ * (but cannot entirely remove) the DNS-rebinding window in a browser process.
  */
 export class WebPageService {
   public async fetch(rawUrl: string, maxChars = 12000): Promise<WebPageResult> {
-    const requested = validatePublicURL(rawUrl);
-    const xhr = (await Zotero.HTTP.request("GET", requested.toString(), {
-      headers: {
-        Accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
-        "User-Agent": "ZoteroGPT/0.1",
-      },
-      responseType: "text",
-      timeout: 20000,
-      followRedirects: true,
-    } as Parameters<typeof Zotero.HTTP.request>[2])) as XMLHttpRequest;
-    const finalUrl = String(xhr.responseURL || requested.toString());
-    if (!isPublicHTTPS(finalUrl)) {
-      throw new Error("The page redirected to a non-public or non-HTTPS URL.");
+    let current = validatePublicURL(rawUrl);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      await assertPublicHost(current);
+      const xhr = (await Zotero.HTTP.request("GET", current.toString(), {
+        headers: {
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
+          "User-Agent": "ZoteroScribe/1.0",
+        },
+        responseType: "text",
+        timeout: 20000,
+        followRedirects: false,
+      } as Parameters<typeof Zotero.HTTP.request>[2])) as XMLHttpRequest;
+      const status = Number(xhr.status ?? 0);
+      if (status >= 300 && status < 400) {
+        const location = xhr.getResponseHeader("Location");
+        if (!location)
+          throw new Error("Redirect response has no Location header.");
+        current = validatePublicURL(
+          new URL(location, current.toString()).toString(),
+        );
+        continue;
+      }
+      const finalUrl = String(xhr.responseURL || current.toString());
+      validatePublicURL(finalUrl.toString());
+      const raw = String(xhr.response ?? xhr.responseText ?? "");
+      const title = extractTitle(raw) || finalUrl;
+      const text = stripHTML(raw);
+      const limit = Math.max(1, Math.min(24000, Number(maxChars)));
+      return {
+        url: current.toString(),
+        finalUrl,
+        verified: status >= 200 && status < 300,
+        status,
+        title,
+        text: text.slice(0, limit),
+        truncated: text.length > limit,
+        fetchedAt: new Date().toISOString(),
+      };
     }
-    const status = Number(xhr.status ?? 0);
-    const raw = String(xhr.response ?? xhr.responseText ?? "");
-    const title = extractTitle(raw) || finalUrl;
-    const text = stripHTML(raw);
-    const limit = Math.max(1, Math.min(24000, Number(maxChars)));
-    return {
-      url: requested.toString(),
-      finalUrl,
-      verified: status >= 200 && status < 300,
-      status,
-      title,
-      text: text.slice(0, limit),
-      truncated: text.length > limit,
-      fetchedAt: new Date().toISOString(),
-    };
+    throw new Error(`Too many redirects (limit ${MAX_REDIRECTS}).`);
   }
 }
 
@@ -55,42 +70,116 @@ function validatePublicURL(raw: string): URL {
   } catch {
     throw new Error("A valid absolute URL is required.");
   }
-  if (!isPublicHTTPS(url.toString())) {
+  if (url.protocol !== "https:") {
     throw new Error("Only public HTTPS URLs may be fetched.");
+  }
+  if (url.username || url.password) {
+    throw new Error("URLs with embedded credentials are rejected.");
+  }
+  const host = normalizeHost(url.hostname);
+  if (isLiteralHost(host)) {
+    if (isPrivateAddress(host)) {
+      throw new Error("Private, loopback and reserved hosts are rejected.");
+    }
+  } else if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    throw new Error("Private, loopback and reserved hosts are rejected.");
   }
   return url;
 }
 
-function isPublicHTTPS(raw: string): boolean {
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:") return false;
-    if (url.username || url.password) return false;
-    const host = url.hostname.toLowerCase();
-    if (
-      host === "localhost" ||
-      host.endsWith(".localhost") ||
-      host === "0.0.0.0" ||
-      host === "[::1]"
-    ) {
-      return false;
+async function assertPublicHost(url: URL): Promise<void> {
+  const host = normalizeHost(url.hostname);
+  if (isLiteralHost(host)) {
+    if (isPrivateAddress(host)) {
+      throw new Error("Private, loopback and reserved hosts are rejected.");
     }
-    if (/^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)) {
-      return false;
+    return;
+  }
+  const dns = (
+    Services as unknown as {
+      dns?: {
+        asyncResolve: (
+          host: string,
+          flags: number,
+          listener: unknown,
+          originAttributes: unknown,
+        ) => unknown;
+      };
     }
-    const private172 = host.match(/^172\.([0-9]+)\./);
-    if (
-      private172 &&
-      Number(private172[1]) >= 16 &&
-      Number(private172[1]) <= 31
-    ) {
-      return false;
+  ).dns;
+  if (!dns) throw new Error("DNS resolution is unavailable.");
+  const record = await new Promise<{
+    hasMore: () => boolean;
+    getNextAddrAsString: () => string;
+  }>((resolve, reject) => {
+    dns.asyncResolve(
+      host,
+      0,
+      {
+        onLookupComplete: (
+          _request: unknown,
+          result: {
+            hasMore: () => boolean;
+            getNextAddrAsString: () => string;
+          },
+          status: number,
+        ) => {
+          if (status !== 0 || !result) {
+            reject(new Error(`Cannot resolve host ${host}.`));
+            return;
+          }
+          resolve(result);
+        },
+      },
+      {},
+    );
+  });
+  const addresses: string[] = [];
+  while (record.hasMore()) addresses.push(record.getNextAddrAsString());
+  if (!addresses.length) throw new Error(`Cannot resolve host ${host}.`);
+  for (const address of addresses) {
+    if (isPrivateAddress(address)) {
+      throw new Error(`Host ${host} resolves to a private address.`);
     }
-    if (/^169\.254\./.test(host)) return false;
-    return true;
-  } catch {
+  }
+}
+
+function normalizeHost(host: string): string {
+  return host.toLowerCase().replace(/^\[|\]$/g, "");
+}
+
+function isLiteralHost(host: string): boolean {
+  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":");
+}
+
+function isPrivateAddress(address: string): boolean {
+  const value = normalizeHost(address);
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) {
+    const parts = value.split(".").map(Number);
+    if (parts.some((part) => part < 0 || part > 255)) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 192 && b === 0) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a >= 224) return true;
     return false;
   }
+  const v6 = value;
+  if (v6 === "::" || v6 === "::1" || v6.startsWith("::ffff:")) return true;
+  if (/^f[cd][0-9a-f]{2}:/.test(v6)) return true;
+  if (/^fe[89ab][0-9a-f]:/.test(v6)) return true;
+  if (/^ff[0-9a-f]{2}:/.test(v6)) return true;
+  if (/^2001:db8(?::|$)/.test(v6)) return true;
+  return false;
 }
 
 function extractTitle(html: string): string {

@@ -7,7 +7,7 @@ describe("ZoteroService", function () {
 
   before(async function () {
     item = new Zotero.Item("book");
-    item.setField("title", "ZoteroGPT service test");
+    item.setField("title", "ZoteroScribe service test");
     await item.saveTx();
     itemID = item.id;
   });
@@ -20,7 +20,7 @@ describe("ZoteroService", function () {
     const service = new ZoteroService();
     const loaded = await service.item(itemID);
     assert.isOk(loaded);
-    assert.equal(loaded?.getField?.("title"), "ZoteroGPT service test");
+    assert.equal(loaded?.getField?.("title"), "ZoteroScribe service test");
     const result = await service.setItemFields(itemID, {
       title: "Updated title",
     });
@@ -47,7 +47,7 @@ describe("ZoteroService", function () {
   it("creates and moves collections", async function () {
     const service = new ZoteroService();
     const collection = await service.createCollection(
-      "ZoteroGPT test collection",
+      "ZoteroScribe test collection",
     );
     assert.isOk(collection.id);
     const moved = await service.moveItemsToCollection([itemID], collection.id!);

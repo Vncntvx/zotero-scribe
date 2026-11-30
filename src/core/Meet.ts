@@ -5,7 +5,7 @@ import type { CitationService } from "../citation/CitationService";
 export interface MeetGlobal {
   views?: ChatView;
   overlayView?: ChatView;
-  proActions?: Record<string, unknown>;
+  builtinActions?: Record<string, unknown>;
   citations?: CitationService;
   input?: string;
   mode?: "chat" | "agent";
@@ -16,7 +16,7 @@ export interface MeetApi {
   Global: MeetGlobal;
   Zotero: ZoteroService;
   OpenAI: {
-    getGPTResponse: (prompt: string) => Promise<string>;
+    getAssistantResponse: (prompt: string) => Promise<string>;
   };
   BetterNotes: Record<string, unknown>;
 }
@@ -36,7 +36,7 @@ export function createMeet(
     },
     Zotero: zotero,
     OpenAI: {
-      getGPTResponse: (prompt: string) => views.ask(prompt),
+      getAssistantResponse: (prompt: string) => views.ask(prompt),
     },
     BetterNotes: {},
   };

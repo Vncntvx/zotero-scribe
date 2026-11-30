@@ -7,12 +7,10 @@ export default defineConfig({
   name: pkg.config.addonName,
   id: pkg.config.addonID,
   namespace: pkg.config.addonRef,
-  updateURL: `https://github.com/Vncntvx/zotero-gpt/releases/download/release/${
-    pkg.version.includes("-") ? "update-beta.json" : "update.json"
-  }`,
-  xpiDownloadLink:
-    "https://github.com/Vncntvx/zotero-gpt/releases/download/v{{version}}/{{xpiName}}.xpi",
-
+  // This is an independent project. The scaffold derives a release channel
+  // from the new repository, so it never points at the previous project's
+  // update manifest. Zotero also requires a non-empty update_url to accept
+  // a manifest, even though no release exists yet.
   build: {
     assets: ["addon/**/*.*"],
     define: {
@@ -34,6 +32,10 @@ export default defineConfig({
         outfile: `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`,
       },
     ],
+  },
+
+  server: {
+    startArgs: ["--new-instance"],
   },
 
   test: {

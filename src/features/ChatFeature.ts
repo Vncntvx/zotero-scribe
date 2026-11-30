@@ -1,8 +1,8 @@
 import type Addon from "../addon";
 import { ChatView } from "../chat/ChatView";
 import { createMeet } from "../core/Meet";
-import { installProActions } from "../modules/pro";
-import ZoteroGPTPlainAgent from "../agent";
+import { installBuiltinActions } from "../modules/actions";
+import ZoteroScribePlainAgent from "../agent";
 import { ZoteroService } from "../zotero/ZoteroService";
 
 interface FeatureContext {
@@ -19,7 +19,7 @@ export function installChatFeature({
   window,
 }: FeatureContext): () => void {
   const zotero = new ZoteroService();
-  const agent = new ZoteroGPTPlainAgent({ zotero });
+  const agent = new ZoteroScribePlainAgent({ zotero });
   const views = new ChatView({
     window,
     namespace: `${addon.data.config.addonRef}/chat-history`,
@@ -31,7 +31,7 @@ export function installChatFeature({
   (window as Window & { Meet?: typeof meet }).Meet = meet;
   addon.data.views.set(window, views);
   addon.data.meets.set(window, meet);
-  const disposeActions = installProActions({ addon, window });
+  const disposeActions = installBuiltinActions({ addon, window });
   const cleanup = () => {
     disposeActions();
     views.dispose();

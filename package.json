@@ -1,28 +1,28 @@
 {
-  "name": "zotero-gpt",
+  "name": "zotero-scribe",
   "type": "module",
-  "version": "3.1.208",
-  "description": "Awesome GPT for Zotero",
+  "version": "1.0.0",
+  "description": "Zotero Scribe — AI reading and writing assistant for Zotero",
   "config": {
-    "addonName": "Awesome GPT",
-    "addonID": "zoterogpt@polygon.org",
-    "addonRef": "zoterogpt",
-    "addonInstance": "ZoteroGPT",
-    "prefsPrefix": "extensions.zotero.zoterogpt"
+    "addonName": "Zotero Scribe",
+    "addonID": "zotero-scribe@zoterolabs.dev",
+    "addonRef": "zoteroscribe",
+    "addonInstance": "ZoteroScribe",
+    "prefsPrefix": "extensions.zotero.zoteroscribe"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Vncntvx/zotero-gpt.git"
+    "url": "git+https://github.com/Vncntvx/zotero-scribe.git"
   },
   "author": "Vncntvx",
   "bugs": {
-    "url": "https://github.com/Vncntvx/zotero-gpt/issues"
+    "url": "https://github.com/Vncntvx/zotero-scribe/issues"
   },
-  "homepage": "https://github.com/Vncntvx/zotero-gpt",
+  "homepage": "https://github.com/Vncntvx/zotero-scribe",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "zotero-plugin serve",
-    "build": "zotero-plugin build && tsc --noEmit",
+    "build": "zotero-plugin build && node tools/package-xpi.mjs && tsc --noEmit",
     "verify": "node tools/verify.mjs",
     "lint:check": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",

@@ -93,7 +93,13 @@ export class LocalFileService {
   }> {
     const scope = this.scopes.get(scopeId);
     if (!scope) throw new Error("Unknown local-file scope.");
-    const files = await this.walk(scope, Boolean(options.recursive));
+    const files = options.directoryId
+      ? await this.walkSubdirectory(
+          scope,
+          options.directoryId,
+          Boolean(options.recursive),
+        )
+      : await this.walk(scope, Boolean(options.recursive));
     const filtered = files.filter((file) => {
       const query = String(options.query ?? "").toLowerCase();
       return query ? file.name.toLowerCase().includes(query) : true;
@@ -114,6 +120,16 @@ export class LocalFileService {
     };
   }
 
+  private fileForScope(scopeId: string, fileId: string): string {
+    const scope = this.scopes.get(scopeId);
+    const path = this.filePaths.get(fileId);
+    if (!scope || !path) throw new Error("Unknown local file.");
+    if (!scope.roots.some((root) => isInside(path, root))) {
+      throw new Error("File is outside the granted scope.");
+    }
+    return path;
+  }
+
   public async read(
     scopeId: string,
     fileId: string,
@@ -124,10 +140,7 @@ export class LocalFileService {
       endPage?: number;
     } = {},
   ): Promise<Record<string, unknown>> {
-    const path = this.filePaths.get(fileId);
-    if (!path || !this.scopes.has(scopeId)) {
-      throw new Error("Unknown local file.");
-    }
+    const path = this.fileForScope(scopeId, fileId);
     const name = basename(path);
     const stat = await IOUtils.stat(path);
     if (name.toLowerCase().endsWith(".pdf")) {
@@ -206,10 +219,7 @@ export class LocalFileService {
     duplicate: boolean;
     error?: string;
   }> {
-    const path = this.filePaths.get(fileId);
-    if (!path || !this.scopes.has(scopeId)) {
-      throw new Error("Unknown local file.");
-    }
+    const path = this.fileForScope(scopeId, fileId);
     const parent = await Zotero.Items.getAsync(parentItemId);
     if (!parent) throw new Error("Parent item not found.");
     try {
@@ -232,6 +242,24 @@ export class LocalFileService {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  private async walkSubdirectory(
+    scope: LocalScope,
+    directoryId: string,
+    recursive: boolean,
+  ): Promise<LocalFileEntry[]> {
+    const path = this.filePaths.get(directoryId);
+    if (!path) throw new Error("Unknown local directory id.");
+    const inside = scope.roots.some((root) => isInside(path, root));
+    if (!inside) throw new Error("Directory is outside the granted scope.");
+    const stat = await IOUtils.stat(path);
+    if (stat.type !== "directory") {
+      throw new Error("directoryId does not refer to a directory.");
+    }
+    const result: LocalFileEntry[] = [];
+    await walkDirectory(path, recursive, result, this);
+    return result;
   }
 
   private async walk(
@@ -365,4 +393,13 @@ function makePicker(): {
     modeOpenMultiple: global.Ci.nsIFilePicker.modeOpenMultiple,
     returnOK: global.Ci.nsIFilePicker.returnOK,
   });
+}
+
+function isInside(path: string, root: string): boolean {
+  const normalizedPath = path.replace(/\\/g, "/").replace(/\/+$/, "");
+  const normalizedRoot = root.replace(/\\/g, "/").replace(/\/+$/, "");
+  return (
+    normalizedPath === normalizedRoot ||
+    normalizedPath.startsWith(`${normalizedRoot}/`)
+  );
 }

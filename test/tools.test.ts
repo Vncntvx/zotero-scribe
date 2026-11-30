@@ -117,14 +117,14 @@ describe("agent tools", function () {
     const save = JSON.parse(
       await registry.execute("saveMemory", {
         section: "Session Log",
-        text: "ZoteroGPT tool test entry",
+        text: "ZoteroScribe tool test entry",
       }),
     ) as { success: boolean; changed: boolean };
     assert.isTrue(save.success);
     const after = JSON.parse(
       await registry.execute("recallMemory", { query: "tool test" }),
     ) as { text: string };
-    assert.include(after.text, "ZoteroGPT tool test entry");
+    assert.include(after.text, "ZoteroScribe tool test entry");
     if (recall.noteId) await Zotero.Items.erase(recall.noteId);
   });
 

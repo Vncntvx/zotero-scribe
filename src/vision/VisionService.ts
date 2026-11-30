@@ -87,7 +87,7 @@ export class VisionService {
         ) as HTMLCanvasElement | undefined);
       return canvas?.toDataURL("image/jpeg", 0.78);
     } catch (error) {
-      logError("[ZoteroGPT] PDF page capture failed", error);
+      logError("[ZoteroScribe] PDF page capture failed", error);
       return undefined;
     }
   }

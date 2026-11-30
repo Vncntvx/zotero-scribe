@@ -21,7 +21,6 @@ class Addon {
   };
   public hooks: typeof hooks;
   public api: {
-    getProStatus: () => "active";
     getViews: () => ChatView | undefined;
     openChat: () => Promise<ChatView | undefined>;
     ask: (prompt: string) => Promise<string>;
@@ -40,7 +39,6 @@ class Addon {
     };
     this.hooks = hooks;
     this.api = {
-      getProStatus: () => "active",
       getViews: () => this.activeView(),
       openChat: async () => {
         const view = this.activeView() ?? this.firstView();

@@ -133,7 +133,7 @@ export class ZoteroService {
       ).PDFWorker.getFullText(itemID)) as string | PDFTextResult;
       return typeof result === "string" ? result : (result?.text ?? "");
     } catch (error) {
-      logError("[ZoteroGPT] PDF text extraction failed", itemID, error);
+      logError("[ZoteroScribe] PDF text extraction failed", itemID, error);
       return "";
     }
   }
@@ -180,7 +180,7 @@ export class ZoteroService {
   ): Promise<ItemLike | undefined> {
     const note = new Zotero.Item("note");
     note.setNote(html);
-    note.addTag("GPT");
+    note.addTag("Zotero Scribe");
     await note.saveTx();
     if (collectionID) {
       const writable = note as unknown as {
@@ -254,7 +254,7 @@ export class ZoteroService {
   public async createNote(
     parent: ItemLike,
     html: string,
-    tags: string[] = ["GPT"],
+    tags: string[] = ["Zotero Scribe"],
   ): Promise<ItemLike | undefined> {
     const parentID =
       parent.isPDFAttachment?.() && parent.parentItemID
@@ -293,7 +293,7 @@ export class ZoteroService {
       }
       return items;
     } catch (error) {
-      logError("[ZoteroGPT] search failed", error);
+      logError("[ZoteroScribe] search failed", error);
       return [];
     }
   }
@@ -355,7 +355,7 @@ export class ZoteroService {
         return items;
       });
     } catch (error) {
-      logError("[ZoteroGPT] advanced search failed", error);
+      logError("[ZoteroScribe] advanced search failed", error);
       return Promise.resolve([]);
     }
   }

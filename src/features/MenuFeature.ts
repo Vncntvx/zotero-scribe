@@ -1,6 +1,7 @@
 import type Addon from "../addon";
 import type { MeetApi } from "../core/Meet";
 import { openStandaloneChat } from "./StandaloneWindow";
+import { getString } from "../utils/locale";
 
 interface FeatureContext {
   addon: Addon;
@@ -32,40 +33,40 @@ export function installMenuFeature({
 
   if (host) {
     const menu = doc.createXULElement("menu");
-    menu.id = "zoterogpt-itemmenu";
-    menu.setAttribute("label", "Awesome GPT");
+    menu.id = "zoteroscribe-itemmenu";
+    menu.setAttribute("label", getString("menu-title"));
     const popup = doc.createXULElement("menupopup");
-    popup.id = "zoterogpt-itemmenu-popup";
+    popup.id = "zoteroscribe-itemmenu-popup";
     const entries: Array<[string, string, () => Promise<void> | void]> = [
       [
-        "打开对话面板",
-        "zoterogpt-menu-open-chat",
+        getString("menu-open-chat"),
+        "zoteroscribe-menu-open-chat",
         () => addon.data.views.get(window)?.show(),
       ],
       [
-        "打开独立窗口",
-        "zoterogpt-menu-standalone",
+        getString("menu-standalone"),
+        "zoteroscribe-menu-standalone",
         () => {
           openStandaloneChat(addon);
         },
       ],
       [
-        "总结所选文献",
-        "zoterogpt-menu-summarize",
+        getString("menu-summarize"),
+        "zoteroscribe-menu-summarize",
         () =>
           askSelected(
             "请总结所选文献的研究问题、方法、主要结论与局限；按文献分节输出。",
           ),
       ],
       [
-        "翻译摘要",
-        "zoterogpt-menu-translate",
+        getString("menu-translate"),
+        "zoteroscribe-menu-translate",
         () =>
           askSelected("请把所选文献的摘要翻译为简体中文，保留术语和引用编号。"),
       ],
       [
-        "生成阅读大纲",
-        "zoterogpt-menu-outline",
+        getString("menu-outline"),
+        "zoteroscribe-menu-outline",
         () =>
           askSelected(
             "请为所选文献生成结构化阅读大纲，列出核心论点、证据、方法与可延伸问题。",
@@ -87,8 +88,8 @@ export function installMenuFeature({
 
   if (tools) {
     const item = doc.createXULElement("menuitem");
-    item.id = "zoterogpt-tools-open-chat";
-    item.setAttribute("label", "Awesome GPT");
+    item.id = "zoteroscribe-tools-open-chat";
+    item.setAttribute("label", getString("tools-open-chat"));
     item.addEventListener("command", () =>
       addon.data.views.get(window)?.toggle(),
     );

@@ -1,10 +1,5 @@
 export type LiteratureSource =
-  | "crossref"
-  | "openalex"
-  | "semantic-scholar"
-  | "europe-pmc"
-  | "datacite"
-  | "sciverse";
+  "crossref" | "openalex" | "semantic-scholar" | "europe-pmc" | "datacite";
 
 export interface LiteratureRecord {
   source: LiteratureSource;
@@ -161,8 +156,6 @@ export class LiteratureService {
           url: item.attributes?.url,
         }));
       }
-      case "sciverse":
-        throw new Error("Sciverse search requires an institutional API key.");
     }
   }
 }
@@ -268,7 +261,7 @@ async function getJson<T>(url: string): Promise<T> {
   if (!url.startsWith("https://"))
     throw new Error("Only HTTPS requests are allowed.");
   const xhr = (await Zotero.HTTP.request("GET", url, {
-    headers: { Accept: "application/json", "User-Agent": "ZoteroGPT/0.1" },
+    headers: { Accept: "application/json", "User-Agent": "ZoteroScribe/0.1" },
     responseType: "text",
     timeout: 20000,
   } as Parameters<typeof Zotero.HTTP.request>[2])) as XMLHttpRequest;

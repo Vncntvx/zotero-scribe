@@ -5,6 +5,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pkg = JSON.parse(
+  fs.readFileSync(path.join(root, "package.json"), "utf8"),
+);
 const skip = new Set([".scaffold", ".build", "docs", "tools", "node_modules"]);
 const bad = [];
 
@@ -50,7 +53,7 @@ const businessModules = [
   "src/chat/Markdown.ts",
   "src/llm/OpenAIClient.ts",
   "src/zotero/ZoteroService.ts",
-  "src/agent/ZoteroGPTPlainAgent.ts",
+  "src/agent/ZoteroScribePlainAgent.ts",
   "src/agent/tools.ts",
   "src/agent/Calculator.ts",
   "src/agent/TranslationDrafts.ts",
@@ -99,7 +102,8 @@ for (const sourceFile of fs
 
 const mainPath = path.join(
   root,
-  ".scaffold/build/addon/content/scripts/zoterogpt.js",
+  ".scaffold/build/addon/content/scripts",
+  `${pkg.config.addonRef}.js`,
 );
 if (!fs.existsSync(mainPath)) {
   console.error("missing build output; run `npm run build` first");
@@ -157,7 +161,7 @@ for (const token of [
   }
 }
 
-for (const marker of ["__ZOTEROGPT_PRO_ACTIONS__", "builtin-pro-actions"]) {
+for (const marker of ["__ZOTEROSCRIBE_BUILTIN_ACTIONS__", "builtin-actions"]) {
   if (!main.includes(marker)) {
     console.error("missing built-in action marker:", marker);
     process.exit(1);
@@ -215,6 +219,16 @@ if ((bootstrap.match(/loadSubScriptWithOptions/g) ?? []).length !== 1) {
 }
 
 const prefs = fs.readFileSync(path.join(root, "addon/prefs.js"), "utf8");
+if (/\u200b|\u200c|\u200d|\ufeff/.test(prefs)) {
+  console.error("prefs.js contains invisible characters in a preference key");
+  process.exit(1);
+}
+for (const stale of ["gpt-3.5-turbo", "updates.muisedestiny.xyz"]) {
+  if (prefs.includes(stale)) {
+    console.error("prefs.js contains stale default:", stale);
+    process.exit(1);
+  }
+}
 for (const key of [
   "AIOutline.enable",
   "AIAnnotation.enable",
@@ -223,7 +237,7 @@ for (const key of [
   "readerSidePanel.enable",
   "reader.continuousSelection.enable",
   "UI.reader",
-  "ZoteroGPTConnector.enable",
+  "ZoteroScribeConnector.enable",
 ]) {
   if (prefs.includes(key)) {
     console.error("residual feature gate preference:", key);
@@ -235,6 +249,27 @@ const preferences = fs.readFileSync(
   path.join(root, "addon/content/preferences.xhtml"),
   "utf8",
 );
+for (const oldControl of [
+  "gpt-chat-storage-directory",
+  "zoteroscribe-table-container",
+  "test-connectivity",
+  'id="add-prompt"',
+  'id="edit-prompt"',
+  'id="move-up-prompt"',
+  'id="move-down-prompt"',
+]) {
+  if (preferences.includes(oldControl)) {
+    console.error(
+      "preferences UI still contains a dead control id:",
+      oldControl,
+    );
+    process.exit(1);
+  }
+}
+if (!preferences.includes('href="zoteroscribe-preferences.ftl"')) {
+  console.error("preferences pane is not linked to its Fluent catalog");
+  process.exit(1);
+}
 for (const key of [
   "AIOutline.enable",
   "AIAnnotation.enable",
@@ -243,8 +278,8 @@ for (const key of [
   "readerSidePanel.enable",
   "reader.continuousSelection.enable",
   "UI.reader",
-  "ZoteroGPTConnector.enable",
-  "zotero-gpt-connector-enable",
+  "ZoteroScribeConnector.enable",
+  "zotero-scribe-connector-enable",
 ]) {
   if (preferences.includes(key)) {
     console.error("residual feature gate switch:", key);
@@ -252,22 +287,96 @@ for (const key of [
   }
 }
 
+if (/rebuild|polygon/i.test(pkg.config.addonID)) {
+  console.error("addon ID still contains the previous project identity");
+  process.exit(1);
+}
+if (/rebuild/i.test(pkg.config.addonName)) {
+  console.error("addon name still contains the previous project identity");
+  process.exit(1);
+}
+for (const legacy of [
+  "GPT Pro",
+  "MuiseDestiny",
+  "muisedestiny",
+  "gitee.com/MuiseDestiny",
+  "plugins.muisedestiny.xyz",
+  "zoterogpt",
+]) {
+  const files = fs
+    .readdirSync(root, { recursive: true })
+    .filter((name) => typeof name === "string")
+    .filter((name) => /\.(js|ts|xhtml|ftl|md)$/.test(name))
+    .filter(
+      (name) =>
+        !name.startsWith(".scaffold/") && !name.startsWith("node_modules/"),
+    );
+  for (const file of files) {
+    const pathName = path.join(root, file);
+    if (fs.readFileSync(pathName, "utf8").includes(legacy)) {
+      console.error(`legacy project identity remains: ${legacy} in ${file}`);
+      process.exit(1);
+    }
+  }
+}
+if (fs.existsSync(path.join(root, "addon/content/icons/gpt.png"))) {
+  console.error("legacy GPT icon is still packaged");
+  process.exit(1);
+}
+if (!fs.existsSync(path.join(root, "LICENSE"))) {
+  console.error("LICENSE is missing from the repository root");
+  process.exit(1);
+}
+for (const locale of fs.readdirSync(path.join(root, "addon/locale"))) {
+  if (!["en-US", "zh-CN"].includes(locale)) {
+    console.error("unexpected locale left in the package:", locale);
+    process.exit(1);
+  }
+}
+
 const manifest = JSON.parse(
   fs.readFileSync(path.join(root, "addon/manifest.json"), "utf8"),
 );
+const builtManifestPath = path.join(
+  root,
+  ".scaffold/build/addon/manifest.json",
+);
+if (fs.existsSync(builtManifestPath)) {
+  const builtManifest = JSON.parse(fs.readFileSync(builtManifestPath, "utf8"));
+  const zoteroManifest = builtManifest.applications?.zotero;
+  if (zoteroManifest?.id !== pkg.config.addonID) {
+    console.error("built manifest has the wrong addon ID");
+    process.exit(1);
+  }
+  const updateUrl = zoteroManifest?.update_url;
+  if (!updateUrl) {
+    console.error("built manifest must declare a non-empty update_url");
+    process.exit(1);
+  }
+  if (/polygon\.org|rebuild|zoterogpt/i.test(updateUrl)) {
+    console.error(
+      "built manifest still points at the previous project:",
+      updateUrl,
+    );
+    process.exit(1);
+  }
+}
 if (manifest.applications?.zotero?.strict_min_version !== "10.0") {
   console.error("unexpected Zotero minimum version");
   process.exit(1);
 }
 
-for (const xpi of fs
+const xpiPaths = fs
   .readdirSync(path.join(root, ".scaffold/build"))
-  .filter((name) => name.endsWith(".xpi"))) {
-  const names = execFileSync(
-    "unzip",
-    ["-Z1", path.join(root, ".scaffold/build", xpi)],
-    { encoding: "utf8" },
-  ).split("\n");
+  .filter((name) => name.endsWith(".xpi"))
+  .map((name) => path.join(root, ".scaffold/build", name));
+const rootXpiPath = path.join(root, `${pkg.name}-${pkg.version}.xpi`);
+if (fs.existsSync(rootXpiPath)) xpiPaths.push(rootXpiPath);
+
+for (const xpi of xpiPaths) {
+  const names = execFileSync("unzip", ["-Z1", xpi], { encoding: "utf8" }).split(
+    "\n",
+  );
   const forbidden = names.filter(
     (name) =>
       name.endsWith(".enc") ||
@@ -276,6 +385,24 @@ for (const xpi of fs
   );
   if (forbidden.length) {
     console.error("forbidden files in XPI:", forbidden.join(", "));
+    process.exit(1);
+  }
+  const xpiManifest = JSON.parse(
+    execFileSync("unzip", ["-p", xpi, "manifest.json"], {
+      encoding: "utf8",
+    }),
+  );
+  if (xpiManifest.applications?.zotero?.id !== pkg.config.addonID) {
+    console.error("XPI manifest has the wrong addon ID:", xpi);
+    process.exit(1);
+  }
+  const xpiUpdateUrl = xpiManifest.applications?.zotero?.update_url;
+  if (!xpiUpdateUrl) {
+    console.error("XPI manifest must declare a non-empty update_url:", xpi);
+    process.exit(1);
+  }
+  if (/polygon\.org|rebuild|zoterogpt/i.test(xpiUpdateUrl)) {
+    console.error("XPI manifest still points at the previous project:", xpi);
     process.exit(1);
   }
 }

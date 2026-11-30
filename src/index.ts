@@ -1,7 +1,7 @@
 import { BasicTool } from "zotero-plugin-toolkit";
 import Addon from "./addon";
 import { config } from "../package.json";
-import { installProActions } from "./modules/pro";
+import { installBuiltinActions } from "./modules/actions";
 
 const basicTool = new BasicTool();
 
@@ -15,8 +15,8 @@ if (!basicTool.getGlobal("Zotero")[config.addonInstance]) {
 
 // The runtime registers one feature per main window; it resolves this registry
 // when that feature starts, after the chat runtime is ready.
-(globalThis as Record<string, unknown>).__ZOTEROGPT_PRO_ACTIONS__ = {
-  install: installProActions,
+(globalThis as Record<string, unknown>).__ZOTEROSCRIBE_BUILTIN_ACTIONS__ = {
+  install: installBuiltinActions,
 };
 
 function defineGlobal(name: string, getter?: () => unknown): void {

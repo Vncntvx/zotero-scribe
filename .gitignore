@@ -17,3 +17,6 @@ logs
 
 # Legacy staging
 .build
+
+# Built plugin packages
+*.xpi

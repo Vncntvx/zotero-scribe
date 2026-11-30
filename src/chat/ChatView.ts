@@ -31,8 +31,8 @@ interface ChatViewOptions {
   agent?: AgentRunner;
 }
 
-const PANEL_ID = "zoterogpt-panel";
-const STYLE_ID = "zoterogpt-panel-style";
+const PANEL_ID = "zoteroscribe-panel";
+const STYLE_ID = "zoteroscribe-panel-style";
 
 /**
  * The chat surface is a standalone business component: it owns DOM state,
@@ -98,7 +98,7 @@ export class ChatView {
     this.build();
     if (!this.messagesEl) return;
     const node = this.window.document.createElement("div");
-    node.className = "zgp-aux";
+    node.className = "zs-aux";
     node.textContent = content;
     this.messagesEl.appendChild(node);
     this.scrollToBottom();
@@ -155,12 +155,18 @@ export class ChatView {
       this.setStatus("正在生成…");
       const hasAgent = this.agentEnabled && this.agent;
       if (hasAgent) {
+        const permissionMode = String(
+          getPref("agent.permissionMode") ?? "confirm-writes",
+        );
         const result = await this.agent!.run(prompt, {
           onEvent: (event) => this.appendAgentEvent(assistant, event),
-          approveWrite: async (tool, args) =>
-            this.window.confirm(
+          approveWrite: async (tool, args) => {
+            if (permissionMode === "auto-approve") return true;
+            if (permissionMode === "read-only") return false;
+            return this.window.confirm(
               `Agent 请求执行写操作：${tool}\n参数：${JSON.stringify(args)}\n是否允许？`,
-            ),
+            );
+          },
         });
         this.writeAssistant(result, assistant);
         this.setStatus("");
@@ -180,16 +186,24 @@ export class ChatView {
         return visualResult;
       }
       let streamed = "";
-      const history = this.messages
+      const configuredLimit = Number(getPref("chatNumber") ?? 20);
+      const historyLimit = Number.isFinite(configuredLimit)
+        ? Math.max(1, Math.min(100, configuredLimit))
+        : 20;
+      const limitHistory = getPref("chatNumber.enabled") !== false;
+      const priorMessages = this.messages
         .slice(0, -1)
         .filter(
           (message) => message.role === "user" || message.role === "assistant",
-        )
-        .slice(-Number(getPref("chatNumber") ?? 20))
-        .map((message) => ({
-          role: message.role as "user" | "assistant",
-          content: message.content,
-        }));
+        );
+      const history = (
+        limitHistory && Number.isFinite(historyLimit)
+          ? priorMessages.slice(-Math.max(1, historyLimit))
+          : priorMessages
+      ).map((message) => ({
+        role: message.role as "user" | "assistant",
+        content: message.content,
+      }));
       const result = await this.client.complete(
         [...history, { role: "user" as const, content: prompt }],
         {
@@ -230,15 +244,15 @@ export class ChatView {
     existing?.remove();
     const root = doc.createElement("aside");
     root.id = PANEL_ID;
-    root.className = "zgp-panel";
+    root.className = "zs-panel";
     root.hidden = true;
     const header = doc.createElement("header");
-    header.className = "zgp-header";
+    header.className = "zs-header";
     const title = doc.createElement("span");
-    title.className = "zgp-title";
+    title.className = "zs-title";
     title.textContent = config.addonName;
     const model = doc.createElement("select");
-    model.className = "zgp-model";
+    model.className = "zs-model";
     model.title = "模型";
     model.setAttribute("aria-label", "模型");
     for (const preset of MODEL_PRESETS) {
@@ -247,16 +261,23 @@ export class ChatView {
       option.textContent = preset.label;
       model.appendChild(option);
     }
-    model.value = String(getPref("model") ?? MODEL_PRESETS[0].id);
+    const configuredModel = String(getPref("model") ?? MODEL_PRESETS[0].id);
+    if (!MODEL_PRESETS.some((preset) => preset.id === configuredModel)) {
+      const option = doc.createElement("option");
+      option.value = configuredModel;
+      option.textContent = configuredModel;
+      model.appendChild(option);
+    }
+    model.value = configuredModel;
     model.addEventListener("change", () => {
       setPref("model", model.value);
     });
     const actions = doc.createElement("div");
-    actions.className = "zgp-actions";
+    actions.className = "zs-actions";
     const agentButton = doc.createElement("button");
     agentButton.type = "button";
     agentButton.textContent = "Agent";
-    agentButton.className = "zgp-chip";
+    agentButton.className = "zs-chip";
     agentButton.addEventListener("click", () => {
       this.agentEnabled = !this.agentEnabled;
       agentButton.dataset.active = String(this.agentEnabled);
@@ -276,9 +297,28 @@ export class ChatView {
     header.append(title, model, actions);
 
     const messagesEl = doc.createElement("div");
-    messagesEl.className = "zgp-messages";
+    messagesEl.className = "zs-messages";
     const composer = doc.createElement("div");
-    composer.className = "zgp-composer";
+    composer.className = "zs-composer";
+    const promptSelect = doc.createElement("select");
+    promptSelect.className = "zs-prompt-select";
+    promptSelect.title = "快捷 Prompt";
+    const promptPlaceholder = doc.createElement("option");
+    promptPlaceholder.value = "";
+    promptPlaceholder.textContent = "Prompt";
+    promptSelect.appendChild(promptPlaceholder);
+    for (const prompt of readPromptEntries()) {
+      const option = doc.createElement("option");
+      option.value = prompt.text;
+      option.textContent = prompt.name;
+      promptSelect.appendChild(option);
+    }
+    promptSelect.addEventListener("change", () => {
+      if (!promptSelect.value) return;
+      input.value = promptSelect.value;
+      promptSelect.value = "";
+      input.focus();
+    });
     const input = doc.createElement("textarea");
     input.rows = 2;
     input.placeholder = "输入问题，Enter 发送，Shift+Enter 换行";
@@ -294,8 +334,8 @@ export class ChatView {
     send.textContent = "发送";
     send.addEventListener("click", () => void this.sendFromComposer());
     const status = doc.createElement("div");
-    status.className = "zgp-status";
-    composer.append(input, send);
+    status.className = "zs-status";
+    composer.append(promptSelect, input, send);
     root.append(header, messagesEl, composer, status);
     (doc.documentElement as HTMLElement).appendChild(root);
     this.root = root;
@@ -330,9 +370,9 @@ export class ChatView {
     const text = messageText(content);
     const doc = this.window.document;
     const wrapper = doc.createElement("div");
-    wrapper.className = `zgp-message zgp-${role}`;
+    wrapper.className = `zs-message zs-${role}`;
     const bubble = doc.createElement("div");
-    bubble.className = "zgp-bubble";
+    bubble.className = "zs-bubble";
     bubble.dataset.raw = text;
     bubble.innerHTML = renderMarkdown(text);
     wrapper.appendChild(bubble);
@@ -356,14 +396,14 @@ export class ChatView {
   }
 
   private lastAssistant(): HTMLElement | undefined {
-    const nodes = this.messagesEl?.querySelectorAll(".zgp-assistant");
+    const nodes = this.messagesEl?.querySelectorAll(".zs-assistant");
     const last = nodes?.[nodes.length - 1] as HTMLElement | undefined;
-    return last?.querySelector(".zgp-bubble") as HTMLElement | undefined;
+    return last?.querySelector(".zs-bubble") as HTMLElement | undefined;
   }
 
   private appendAgentEvent(assistant: HTMLElement, event: AgentEvent): void {
     const line = this.window.document.createElement("div");
-    line.className = "zgp-agent-event";
+    line.className = "zs-agent-event";
     line.textContent = event.text;
     assistant.appendChild(line);
     this.scrollToBottom();
@@ -396,7 +436,7 @@ function composePrompt(prompt: string, documents: ContextDocument[]): string {
 }
 
 const PANEL_CSS = `
-#zoterogpt-panel {
+#zoteroscribe-panel {
   position: fixed;
   z-index: 2147483646;
   top: 38px;
@@ -412,68 +452,78 @@ const PANEL_CSS = `
   box-shadow: -8px 0 24px rgba(0,0,0,.12);
   font: 13px/1.5 system-ui, -apple-system, sans-serif;
 }
-#zoterogpt-panel[hidden] { display: none !important; }
-.zgp-header {
+#zoteroscribe-panel[hidden] { display: none !important; }
+.zs-header {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--color-border50, #ddd);
   background: var(--material-toolbar, var(--material-background, #f7f7f7));
   -moz-window-dragging: no-drag;
 }
-.zgp-model {
+.zs-model {
   max-width: 8.5rem;
-  border: 1px solid var(--zgp-border);
+  border: 1px solid var(--zs-border);
   border-radius: 5px;
   background: transparent;
-  color: var(--zgp-fg);
+  color: var(--zs-fg);
   font: inherit;
   font-size: 0.78rem;
   padding: 0.2rem 0.25rem;
 }
-.zgp-title { font-weight: 600; font-size: 13px; }
-.zgp-actions { display: flex; align-items: center; gap: 4px; }
-.zgp-actions button {
+.zs-title { font-weight: 600; font-size: 13px; }
+.zs-actions { display: flex; align-items: center; gap: 4px; }
+.zs-actions button {
   appearance: none; border: 0; background: transparent; color: var(--fill-secondary, #555);
   width: 26px; height: 24px; border-radius: 5px; cursor: pointer; font: inherit;
 }
-.zgp-actions button:hover { background: var(--fill-quinary, rgba(0,0,0,.08)); }
-.zgp-chip {
+.zs-actions button:hover { background: var(--fill-quinary, rgba(0,0,0,.08)); }
+.zs-chip {
   width: auto !important; padding: 0 8px !important; font-size: 11px !important;
   border: 1px solid var(--color-border50, #ccc) !important; border-radius: 999px !important;
 }
-.zgp-chip[data-active="true"] { color: var(--accent-blue, #4072e5) !important; border-color: currentColor !important; }
-.zgp-messages { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.zgp-message { display: flex; }
-.zgp-user { justify-content: flex-end; }
-.zgp-bubble {
+.zs-chip[data-active="true"] { color: var(--accent-blue, #4072e5) !important; border-color: currentColor !important; }
+.zs-messages { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.zs-message { display: flex; }
+.zs-user { justify-content: flex-end; }
+.zs-bubble {
   max-width: 90%; padding: 8px 11px; border-radius: 10px;
   background: var(--fill-quinary, #f0f0f0); overflow-wrap: anywhere;
 }
-.zgp-user .zgp-bubble { background: var(--accent-blue10, #e8efff); }
-.zgp-assistant .zgp-bubble { max-width: 98%; background: transparent; padding: 0; }
-.zgp-bubble :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4) { margin: 0 0 .55em; }
-.zgp-bubble pre, .zgp-bubble code { font-family: ui-monospace, monospace; }
-.zgp-bubble pre { overflow: auto; padding: 8px; background: var(--fill-quinary, #f2f2f2); border-radius: 6px; }
-.zgp-bubble a { color: var(--accent-blue, #4072e5); }
-.zgp-aux { color: var(--fill-secondary); font-size: 11px; padding: 2px 4px; }
-.zgp-agent-event {
+.zs-user .zs-bubble { background: var(--accent-blue10, #e8efff); }
+.zs-assistant .zs-bubble { max-width: 98%; background: transparent; padding: 0; }
+.zs-bubble :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4) { margin: 0 0 .55em; }
+.zs-bubble pre, .zs-bubble code { font-family: ui-monospace, monospace; }
+.zs-bubble pre { overflow: auto; padding: 8px; background: var(--fill-quinary, #f2f2f2); border-radius: 6px; }
+.zs-bubble a { color: var(--accent-blue, #4072e5); }
+.zs-aux { color: var(--fill-secondary); font-size: 11px; padding: 2px 4px; }
+.zs-agent-event {
   margin-top: 6px; padding: 4px 7px; border-left: 2px solid var(--accent-blue, #4072e5);
   color: var(--fill-secondary, #666); font-size: 11px; background: var(--fill-quinary, #f6f6f6);
 }
-.zgp-composer {
+.zs-composer {
   display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px;
   border-top: 1px solid var(--color-border50, #ddd);
 }
-.zgp-composer textarea {
+.zs-prompt-select {
+  flex: 0 0 auto;
+  max-width: 92px;
+  border: 1px solid var(--zs-border);
+  border-radius: 6px;
+  background: var(--material-background, #fff);
+  color: var(--zs-fg);
+  font: inherit;
+  font-size: 11px;
+}
+.zs-composer textarea {
   flex: 1; resize: none; box-sizing: border-box; min-height: 36px; max-height: 160px;
   padding: 8px 10px; border: 1px solid var(--color-border50, #ccc); border-radius: 7px;
   background: var(--material-background, #fff); color: inherit; font: inherit;
 }
-.zgp-composer button {
+.zs-composer button {
   appearance: none; border: 0; border-radius: 7px; padding: 8px 14px;
   background: var(--accent-blue, #4072e5); color: #fff; cursor: pointer; font: inherit;
 }
-.zgp-composer button:disabled { opacity: .5; cursor: default; }
-.zgp-status { min-height: 18px; padding: 0 12px 8px; color: var(--fill-secondary, #777); font-size: 11px; }
+.zs-composer button:disabled { opacity: .5; cursor: default; }
+.zs-status { min-height: 18px; padding: 0 12px 8px; color: var(--fill-secondary, #777); font-size: 11px; }
 `;
 
 function messageText(content: ChatMessage["content"]): string {
@@ -482,4 +532,22 @@ function messageText(content: ChatMessage["content"]): string {
     .filter((part) => part.type === "text")
     .map((part) => part.text)
     .join("");
+}
+
+function readPromptEntries(): Array<{ name: string; text: string }> {
+  const raw = String(getPref("prompt.text") ?? "[]");
+  try {
+    const parsed = JSON.parse(raw) as Array<{ name?: unknown; text?: unknown }>;
+    return Array.isArray(parsed)
+      ? parsed
+          .filter((entry) => entry && typeof entry.name === "string")
+          .map((entry) => ({
+            name: String(entry.name),
+            text: String(entry.text ?? ""),
+          }))
+          .filter((entry) => entry.text)
+      : [];
+  } catch {
+    return [];
+  }
 }

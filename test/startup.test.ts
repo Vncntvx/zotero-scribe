@@ -8,11 +8,11 @@ describe("startup", function () {
     assert.isNotEmpty(Zotero[config.addonInstance]);
   });
 
-  it("should expose built-in GPT actions without entitlement", function () {
+  it("should expose built-in AI actions without entitlement", function () {
     const win = Zotero.getMainWindows()[0] as Window & {
-      Meet?: { Global?: { proActions?: BuiltInActions } };
+      Meet?: { Global?: { builtinActions?: BuiltInActions } };
     };
-    const actions = win?.Meet?.Global?.proActions;
+    const actions = win?.Meet?.Global?.builtinActions;
     assert.isOk(actions, "built-in actions are not registered");
     for (const name of [
       "generateAIOutlines",
@@ -22,10 +22,76 @@ describe("startup", function () {
     ]) {
       assert.isFunction(actions?.[name], `${name} is missing`);
     }
-    const api = Zotero[config.addonInstance]?.api as {
-      getProStatus: () => string;
+  });
+
+  it("should register the preferences pane", function () {
+    const panes = Zotero.PreferencePanes.pluginPanes;
+    assert.isOk(
+      panes.some((pane) => pane.pluginID === config.addonID),
+      "preferences pane is not registered",
+    );
+  });
+
+  it("should render the preferences pane", async function () {
+    this.timeout(10000);
+    const pane = Zotero.PreferencePanes.pluginPanes.find(
+      (pane) => pane.pluginID === config.addonID,
+    );
+    assert.isOk(pane, "preferences pane is not registered");
+    const win = (Zotero.Utilities as any).Internal.openPreferences(
+      pane!.id,
+    ) as Window & { Zotero_Preferences: any };
+    if (!win.Zotero_Preferences) {
+      await new Promise<void>((resolve) =>
+        win.addEventListener("load", () => resolve(), { once: true }),
+      );
+    }
+    await win.Zotero_Preferences.waitForPaneSelect();
+    const container = win.Zotero_Preferences.panes.get(pane!.id)
+      .container as HTMLElement;
+    assert.isOk(
+      container.querySelector("#zotero-prefpane-zoteroscribe"),
+      "preferences pane content is empty",
+    );
+    for (const selector of [
+      "#zs-api-endpoint",
+      "#zs-test-connection",
+      "#zs-prompt-list",
+      "#zs-storage",
+      "#zs-permission",
+    ]) {
+      assert.isOk(
+        container.querySelector(selector),
+        `preferences control is missing: ${selector}`,
+      );
+    }
+    const endpoint = container.querySelector(
+      "#zs-api-endpoint",
+    ) as HTMLInputElement;
+    const originalEndpoint = endpoint.value;
+    endpoint.value = "https://example.invalid/v1/chat/completions";
+    endpoint.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.equal(
+      Zotero.Prefs.get(`${config.prefsPrefix}.api`, true),
+      "https://example.invalid/v1/chat/completions",
+      "preferences input is not bound to its preference",
+    );
+    endpoint.value = originalEndpoint;
+    endpoint.dispatchEvent(new win.Event("input", { bubbles: true }));
+    assert.isAtLeast(
+      container.querySelectorAll("#zs-prompt-list option").length,
+      1,
+      "quick-prompt table did not render its defaults",
+    );
+    const instance = Zotero[config.addonInstance] as unknown as {
+      data: { prefs?: { window?: Window } };
     };
-    assert.equal(api.getProStatus(), "active");
+    assert.equal(
+      instance.data.prefs?.window,
+      win,
+      "preferences controller did not receive the load event",
+    );
+    win.close();
   });
 
   it("should initialize the agent chat views", function () {
@@ -59,7 +125,7 @@ describe("startup", function () {
       "pdf2documents is missing",
     );
     assert.isOk(
-      win?.document.getElementById("zoterogpt-panel"),
+      win?.document.getElementById("zoteroscribe-panel"),
       "chat panel was not mounted",
     );
     const api = Zotero[config.addonInstance]?.api as {

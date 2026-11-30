@@ -1,75 +1,69 @@
 import { config } from "../../package.json";
 import { getPref, setPref } from "../utils/prefs";
 import { OpenAIClient } from "../llm/OpenAIClient";
+import { getString } from "../utils/locale";
+
+const PREF_PREFIX = config.prefsPrefix;
 
 interface PromptEntry {
   name: string;
   text: string;
 }
 
-const PREF_PREFIX = config.prefsPrefix;
+/**
+ * Registers the pane with a stable id, so Zotero can remember the selected
+ * preferences pane across restarts. `defaultXUL` keeps the XUL/HTML fragment
+ * layout intact when the pane is embedded in the preferences window.
+ */
+export async function registerPreferencePane(): Promise<void> {
+  await Zotero.PreferencePanes.register({
+    pluginID: config.addonID,
+    id: `zotero-prefpane-${config.addonRef}`,
+    src: "content/preferences.xhtml",
+    label: config.addonName,
+    image: "content/icons/favicon.png",
+    defaultXUL: true,
+  });
+}
 
 /**
- * Binds the static preference pane to the preference store. Core text fields
- * use Firefox/Zotero's `preference` binding; this controller handles tabs,
- * structured prompt data, connectivity checks and storage status.
+ * Binds the controls that are actually implemented by the runtime. Controls
+ * intentionally removed from the pane (connector, embeddings, Obsidian,
+ * reader sidebars, legacy Pro gates) have no corresponding preferences here.
  */
 export async function registerPreferences(win: Window): Promise<void> {
   addon.data.prefs = { window: win };
-  const doc = win.document;
-  bindTabs(doc);
-  bindPreferenceFields(doc);
-  bindAdvancedToggle(doc);
-  bindPromptTable(doc);
-  bindConnectivity(doc);
-  bindStorage(doc);
-  refreshStatus(doc);
-}
-
-function bindTabs(doc: Document): void {
-  const contents = doc.querySelectorAll<HTMLElement>(".gpt-tab-content");
-  const buttons = doc.querySelectorAll<HTMLButtonElement>(".gpt-tab-btn");
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      const target = button.dataset.target;
-      if (!target) return;
-      for (const content of contents) {
-        content.hidden = content.id !== target;
-        content.style.display = content.id === target ? "block" : "none";
-      }
-      for (const other of buttons) {
-        other.dataset.active = String(other === button);
-      }
-    });
-  }
-  const first = buttons[0];
-  if (
-    first &&
-    ![...buttons].some((button) => button.dataset.active === "true")
-  ) {
-    first.click();
-  }
+  bindPreferenceFields(win.document);
+  bindStorage(win);
+  bindPromptEditor(win);
+  bindConnectivity(win);
+  refreshStatus(win.document);
 }
 
 function bindPreferenceFields(doc: Document): void {
   const fields = doc.querySelectorAll<
     HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-  >("[data-pref], [preference]");
+  >("[data-pref]");
   for (const field of fields) {
     const pref = prefKey(field);
     if (!pref) continue;
     const stored = Zotero.Prefs.get(pref, true);
-    if (field instanceof HTMLInputElement && field.type === "checkbox") {
-      field.checked = Boolean(stored);
-    } else if (field instanceof HTMLSelectElement) {
-      field.value = String(stored ?? field.value);
+    const tag = field.localName.toLowerCase();
+    const isCheckbox =
+      tag === "input" && field.getAttribute("type") === "checkbox";
+    const isSelect = tag === "select";
+    if (isCheckbox) {
+      (field as HTMLInputElement).checked =
+        stored === undefined
+          ? (field as HTMLInputElement).checked
+          : Boolean(stored);
     } else {
       field.value = String(stored ?? field.value ?? "");
     }
-    const event = field instanceof HTMLSelectElement ? "change" : "input";
+    const event = isSelect ? "change" : "input";
     field.addEventListener(event, () => {
-      if (field instanceof HTMLInputElement && field.type === "checkbox") {
-        setPrefRaw(pref, field.checked);
+      if (isCheckbox) {
+        setPrefRaw(pref, (field as HTMLInputElement).checked);
       } else {
         setPrefRaw(pref, field.value);
       }
@@ -77,169 +71,154 @@ function bindPreferenceFields(doc: Document): void {
   }
 }
 
-function bindAdvancedToggle(doc: Document): void {
-  const toggle = doc.querySelector<HTMLElement>(
-    "#gpt-advanced-settings-toggle",
-  );
-  const content = doc.querySelector<HTMLElement>(
-    "#gpt-advanced-settings-content",
-  );
-  if (!toggle || !content) return;
-  toggle.addEventListener("click", () => {
-    const expanded = toggle.getAttribute("aria-expanded") === "true";
-    toggle.setAttribute("aria-expanded", String(!expanded));
-    content.hidden = expanded;
+function bindStorage(win: Window): void {
+  const doc = win.document;
+  const directory = doc.querySelector<HTMLInputElement>("#zs-storage");
+  doc.querySelector("#zs-storage-reset")?.addEventListener("click", () => {
+    setPref("storage.directory", "");
+    if (directory) directory.value = "";
+    refreshStatus(doc);
   });
 }
 
-function bindPromptTable(doc: Document): void {
-  const container = doc.querySelector<HTMLElement>(
-    "#zoterogpt-table-container",
-  );
-  if (!container) return;
-  const render = () => {
-    const entries = readPrompts();
-    container.replaceChildren();
-    const table = doc.createElement("table");
-    table.style.width = "100%";
-    table.style.borderCollapse = "collapse";
-    for (const [index, entry] of entries.entries()) {
-      const row = doc.createElement("tr");
-      const name = doc.createElement("td");
-      name.textContent = entry.name;
-      name.style.padding = "5px 8px";
-      const text = doc.createElement("td");
-      text.textContent = entry.text.slice(0, 100);
-      text.style.padding = "5px 8px";
-      text.style.color = "var(--fill-secondary)";
-      row.append(name, text);
-      row.addEventListener("dblclick", () => {
-        const value = doc.defaultView?.prompt("编辑 Prompt 文本", entry.text);
-        if (value == null) return;
-        entry.text = value;
-        writePrompts(entries);
-        render();
-      });
-      table.appendChild(row);
-      void index;
-    }
-    container.appendChild(table);
-  };
-  doc.querySelector("#add-prompt")?.addEventListener("click", () => {
-    const name = doc.defaultView?.prompt("Prompt 名称");
-    if (!name) return;
-    const text = doc.defaultView?.prompt("Prompt 内容");
-    if (!text) return;
-    const entries = readPrompts();
-    entries.push({ name, text });
-    writePrompts(entries);
-    render();
-  });
-  doc.querySelector("#edit-prompt")?.addEventListener("click", () => {
-    const first = readPrompts()[0];
-    if (!first) return;
-    const text = doc.defaultView?.prompt("编辑 Prompt 文本", first.text);
-    if (text == null) return;
-    const entries = readPrompts();
-    entries[0].text = text;
-    writePrompts(entries);
-    render();
-  });
-  doc.querySelector("#move-up-prompt")?.addEventListener("click", () => {
-    const entries = readPrompts();
-    const first = entries.shift();
-    if (first) entries.unshift(first);
-    writePrompts(entries);
-    render();
-  });
-  doc.querySelector("#move-down-prompt")?.addEventListener("click", () => {
-    const entries = readPrompts();
-    const first = entries.shift();
-    if (first) entries.push(first);
-    writePrompts(entries);
-    render();
-  });
-  render();
-}
-
-function bindConnectivity(doc: Document): void {
-  const button = doc.querySelector<HTMLButtonElement>("#test-connectivity");
-  const result = doc.querySelector<HTMLElement>("#connectivity-result");
+function bindConnectivity(win: Window): void {
+  const doc = win.document;
+  const button = doc.querySelector<HTMLButtonElement>("#zs-test-connection");
+  const result = doc.querySelector<HTMLElement>("#zs-connection-status");
   if (!button || !result) return;
   button.addEventListener("click", async () => {
     button.disabled = true;
-    result.textContent = "正在测试…";
+    result.textContent = getString("pref-status-testing");
     try {
       const client = new OpenAIClient();
       const answer = await client.complete([
         { role: "user", content: "Reply with exactly: OK" },
       ]);
-      result.textContent = `连接成功：${answer.slice(0, 120)}`;
+      result.textContent = getString("pref-status-connection-ok", {
+        args: { message: answer.slice(0, 120) },
+      });
     } catch (error) {
-      result.textContent = `连接失败：${
-        error instanceof Error ? error.message : String(error)
-      }`;
+      result.textContent = getString("pref-status-connection-failed", {
+        args: {
+          message: error instanceof Error ? error.message : String(error),
+        },
+      });
     } finally {
       button.disabled = false;
     }
   });
 }
 
-function bindStorage(doc: Document): void {
-  const directory = doc.querySelector<HTMLInputElement>(
-    "#gpt-chat-storage-directory",
-  );
-  const choose = doc.querySelector<HTMLButtonElement>(
-    "#gpt-chat-storage-choose",
-  );
-  if (directory) {
-    directory.value = String(getPref("storage.directory") ?? "");
-    directory.addEventListener("change", () =>
-      setPref("storage.directory", directory.value),
-    );
-  }
-  choose?.addEventListener("click", () => {
-    const value = doc.defaultView?.prompt("聊天记录存储目录");
-    if (value == null) return;
-    setPref("storage.directory", value);
-    if (directory) directory.value = value;
-    refreshStatus(doc);
-  });
-  doc
-    .querySelector("#gpt-chat-storage-reset")
-    ?.addEventListener("click", () => {
-      setPref("storage.directory", "");
-      if (directory) directory.value = "";
-      refreshStatus(doc);
-    });
+function refreshStatus(doc: Document): void {
+  const status = doc.querySelector<HTMLElement>("#zs-storage-status");
+  if (!status) return;
+  const directory = String(getPref("storage.directory") || "").trim();
+  status.textContent = directory
+    ? getString("pref-status-current", { args: { path: directory } })
+    : getString("pref-status-default-storage");
 }
 
-function refreshStatus(doc: Document): void {
-  const status = doc.querySelector<HTMLElement>("#gpt-chat-storage-status");
-  if (status) {
-    const dir = String(getPref("storage.directory") || "Zotero 数据目录");
-    status.textContent = `当前：${dir}`;
-  }
-  const connector = doc.querySelector<HTMLElement>(
-    "#zoterogpt-connector-status",
-  );
-  if (connector) connector.textContent = "内置运行时（无需外部 Connector）";
+function bindPromptEditor(win: Window): void {
+  const doc = win.document;
+  const list = doc.querySelector<HTMLSelectElement>("#zs-prompt-list");
+  if (!list) return;
+
+  const render = () => {
+    const prompts = readPrompts();
+    const selected = Number(list.value);
+    list.replaceChildren();
+    prompts.forEach((prompt, index) => {
+      const option = doc.createElement("option");
+      option.value = String(index);
+      option.textContent = `${prompt.name} — ${prompt.text.slice(0, 72)}`;
+      list.appendChild(option);
+    });
+    if (prompts.length) {
+      list.value = String(Math.min(Math.max(0, selected), prompts.length - 1));
+    }
+  };
+
+  const selectedIndex = () => {
+    const index = Number(list.value);
+    return Number.isInteger(index) && index >= 0 ? index : -1;
+  };
+
+  const edit = (index: number) => {
+    const prompts = readPrompts();
+    const entry = prompts[index];
+    if (!entry) return;
+    const name = win.prompt(getString("pref-prompt-name"), entry.name);
+    if (name == null) return;
+    const text = win.prompt(getString("pref-prompt-text"), entry.text);
+    if (text == null) return;
+    prompts[index] = { name: name.trim() || entry.name, text };
+    writePrompts(prompts);
+    render();
+    list.value = String(index);
+  };
+
+  doc.querySelector("#zs-add-prompt")?.addEventListener("click", () => {
+    const name = win.prompt(getString("pref-prompt-name"));
+    if (name == null) return;
+    const text = win.prompt(getString("pref-prompt-text"), "");
+    if (text == null) return;
+    const prompts = readPrompts();
+    prompts.push({
+      name: name.trim() || getString("pref-prompt-default-name"),
+      text,
+    });
+    writePrompts(prompts);
+    render();
+    list.value = String(prompts.length - 1);
+  });
+  doc.querySelector("#zs-edit-prompt")?.addEventListener("click", () => {
+    const index = selectedIndex();
+    if (index >= 0) edit(index);
+  });
+  list.addEventListener("dblclick", () => {
+    const index = selectedIndex();
+    if (index >= 0) edit(index);
+  });
+  doc.querySelector("#zs-delete-prompt")?.addEventListener("click", () => {
+    const index = selectedIndex();
+    if (index < 0) return;
+    const prompts = readPrompts();
+    prompts.splice(index, 1);
+    writePrompts(prompts);
+    render();
+  });
+  doc.querySelector("#zs-up-prompt")?.addEventListener("click", () => {
+    const index = selectedIndex();
+    if (index <= 0) return;
+    const prompts = readPrompts();
+    [prompts[index - 1], prompts[index]] = [prompts[index], prompts[index - 1]];
+    writePrompts(prompts);
+    render();
+    list.value = String(index - 1);
+  });
+  doc.querySelector("#zs-down-prompt")?.addEventListener("click", () => {
+    const index = selectedIndex();
+    const prompts = readPrompts();
+    if (index < 0 || index >= prompts.length - 1) return;
+    [prompts[index], prompts[index + 1]] = [prompts[index + 1], prompts[index]];
+    writePrompts(prompts);
+    render();
+    list.value = String(index + 1);
+  });
+
+  render();
 }
 
 function prefKey(field: HTMLElement): string | undefined {
   const dataPref = field.dataset.pref;
-  if (dataPref) {
-    if (dataPref.startsWith("zoterogpt.")) {
-      return `${PREF_PREFIX}.${dataPref.slice("zoterogpt.".length)}`;
-    }
-    return dataPref;
+  if (!dataPref) return undefined;
+  if (dataPref.startsWith("zoteroscribe.")) {
+    return `${PREF_PREFIX}.${dataPref.slice("zoteroscribe.".length)}`;
   }
-  const preference = field.getAttribute("preference");
-  return preference ?? undefined;
+  return dataPref;
 }
 
 function setPrefRaw(key: string, value: string | number | boolean): void {
-  if (key === `${PREF_PREFIX}.chatTitle`) return;
   Zotero.Prefs.set(key, value, true);
 }
 

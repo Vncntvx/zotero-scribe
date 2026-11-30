@@ -1,6 +1,6 @@
 import { logError } from "../utils/log";
 
-export const MEMORY_TAG = "zoterogpt-memory";
+export const MEMORY_TAG = "zoteroscribe-memory";
 
 const SECTIONS = [
   "User Preferences",
@@ -105,7 +105,7 @@ export class MemoryStore {
       await note.saveTx();
       return note as unknown as NoteLike;
     } catch (error) {
-      logError("[ZoteroGPT] memory note unavailable", error);
+      logError("[ZoteroScribe] memory note unavailable", error);
       throw error;
     }
   }

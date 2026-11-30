@@ -1,10 +1,10 @@
 import type Addon from "../addon";
 import { config } from "../../package.json";
 import type { ContextDocument } from "../types";
+import { getString } from "../utils/locale";
 
 interface FeatureContext {
   addon: Addon;
-  window: Window;
 }
 
 type ReaderEvent = {
@@ -29,7 +29,7 @@ export function installReaderFeature({ addon }: FeatureContext): () => void {
   const toolbarHandler = (event: ReaderEvent) => {
     const button = event.doc.createElement("button");
     button.type = "button";
-    button.title = "Ask Awesome GPT about this document";
+    button.title = getString("reader-toolbar-title");
     button.setAttribute(
       "style",
       [
@@ -43,7 +43,7 @@ export function installReaderFeature({ addon }: FeatureContext): () => void {
         "font:inherit",
       ].join(";"),
     );
-    button.textContent = "GPT";
+    button.textContent = getString("reader-toolbar-button");
     button.addEventListener("click", async () => {
       const target = addon.activeView() ?? addon.firstView();
       if (!target) return;
@@ -59,7 +59,9 @@ export function installReaderFeature({ addon }: FeatureContext): () => void {
         );
       }
       await target.ask(
-        `请阅读当前文献《${event.reader._title ?? ""}》，概括研究问题、方法、结论和可继续追问的问题。`,
+        getString("reader-summary-prompt", {
+          args: { title: event.reader._title ?? "" },
+        }),
         documents,
       );
     });
@@ -71,7 +73,7 @@ export function installReaderFeature({ addon }: FeatureContext): () => void {
     if (!text) return;
     const button = event.doc.createElement("button");
     button.type = "button";
-    button.textContent = "Ask GPT";
+    button.textContent = getString("reader-selection-button");
     button.setAttribute(
       "style",
       [
@@ -88,10 +90,10 @@ export function installReaderFeature({ addon }: FeatureContext): () => void {
       ].join(";"),
     );
     button.addEventListener("click", () => {
-      const target = addon.firstView();
+      const target = addon.activeView() ?? addon.firstView();
       if (!target) return;
       target.show();
-      void target.ask(`请解释并讨论下面这段选文：\n\n> ${text}`);
+      void target.ask(getString("reader-selection-prompt", { args: { text } }));
     });
     event.append(button);
   };

@@ -490,24 +490,37 @@ export class ToolRegistry {
     hybridSearchLibrary: async (args) => {
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("A query is required.");
-      const items = await this.zotero.libraryItems(500);
-      this.embeddings.build(
-        items.map((item) => ({
-          id: Number(item.id),
-          text: `${item.getDisplayTitle?.() ?? ""} ${item.getField?.("abstractNote") ?? ""}`,
-          title: item.getDisplayTitle?.(),
-        })),
-      );
-      const semantic = this.embeddings.search(query, Number(args.topK ?? 10));
-      const keyword =
-        args.includeKeyword === false
-          ? []
-          : await this.zotero.search(query, Number(args.limit ?? 10));
+      const includeSemantic = args.includeSemantic !== false;
+      const includeKeyword = args.includeKeyword !== false;
+      if (!includeSemantic && !includeKeyword) {
+        throw new Error("Enable semantic search, keyword search, or both.");
+      }
       const scores = new Map<number, number>();
-      for (const hit of semantic) scores.set(hit.id, hit.score);
-      for (const item of keyword) {
-        if (item.id)
-          scores.set(item.id, Math.max(scores.get(item.id) ?? 0, 0.35));
+      let semanticCount = 0;
+      let keywordCount = 0;
+      if (includeSemantic) {
+        const items = await this.zotero.libraryItems(500);
+        this.embeddings.build(
+          items.map((item) => ({
+            id: Number(item.id),
+            text: `${item.getDisplayTitle?.() ?? ""} ${item.getField?.("abstractNote") ?? ""}`,
+            title: item.getDisplayTitle?.(),
+          })),
+        );
+        const semantic = this.embeddings.search(query, Number(args.topK ?? 10));
+        semanticCount = semantic.length;
+        for (const hit of semantic) scores.set(hit.id, hit.score);
+      }
+      if (includeKeyword) {
+        const keyword = await this.zotero.search(
+          query,
+          Number(args.limit ?? 10),
+        );
+        keywordCount = keyword.length;
+        for (const item of keyword) {
+          if (item.id)
+            scores.set(item.id, Math.max(scores.get(item.id) ?? 0, 0.35));
+        }
       }
       const finalIds = [...scores.entries()]
         .sort((a, b) => b[1] - a[1])
@@ -523,8 +536,8 @@ export class ToolRegistry {
         resultSetId,
         itemIds: finalIds,
         items: await this.summarizeIds(finalIds),
-        semanticCount: semantic.length,
-        keywordCount: keyword.length,
+        semanticCount,
+        keywordCount,
       };
     },
     advancedSearchLibrary: async (args) => {

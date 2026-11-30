@@ -2,7 +2,9 @@ import { getPref } from "../utils/prefs";
 
 /**
  * Model selection is a first-class business concern: it resolves the model
- * configured for the chat endpoint and exposes the presets shown in settings.
+ * configured for the chat endpoint and exposes optional presets. Presets are
+ * suggestions only; custom model ids are accepted because OpenAI-compatible
+ * providers expose different catalogues.
  */
 export interface ModelPreset {
   id: string;
@@ -13,9 +15,10 @@ export interface ModelPreset {
 export const MODEL_PRESETS: ModelPreset[] = [
   { id: "gpt-4o-mini", label: "GPT-4o mini", provider: "OpenAI" },
   { id: "gpt-4o", label: "GPT-4o", provider: "OpenAI" },
-  { id: "deepseek-v4", label: "DeepSeek V4", provider: "DeepSeek" },
-  { id: "gemini-3-pro-preview", label: "Gemini 3 Pro", provider: "Google" },
-  { id: "claude-sonnet", label: "Claude Sonnet", provider: "Anthropic" },
+  { id: "gpt-4.1-mini", label: "GPT-4.1 mini", provider: "OpenAI" },
+  { id: "deepseek-chat", label: "DeepSeek Chat", provider: "DeepSeek" },
+  { id: "deepseek-reasoner", label: "DeepSeek Reasoner", provider: "DeepSeek" },
+  { id: "qwen-plus", label: "Qwen Plus", provider: "Alibaba" },
 ];
 
 export class ModelPicker {
@@ -30,9 +33,6 @@ export class ModelPicker {
 
   public resolve(requested?: string): string {
     const value = String(requested ?? "").trim();
-    if (!value) return this.current();
-    return MODEL_PRESETS.some((preset) => preset.id === value)
-      ? value
-      : this.current();
+    return value || this.current();
   }
 }

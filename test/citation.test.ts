@@ -11,7 +11,7 @@ describe("CitationService", function () {
       quote: "quoted evidence",
       title: "Paper",
     });
-    assert.match(record.marker, /^zgp-/);
+    assert.match(record.marker, /^zs-/);
     assert.equal(citations.get(record.marker)?.quote, "quoted evidence");
     assert.match(citations.footnotes(), /quoted evidence/);
 

@@ -47,14 +47,18 @@
 
   /* Collapsing the sidebar brings the main header under the native controls. */
   :root[customtitlebar]:not([sizemode="fullscreen"])
-    #zotero-gpt-standalone:has(> .sa-sidebar:is(.collapsed, .preview-overlay))
+    #zotero-scribe-standalone:has(
+      > .sa-sidebar:is(.collapsed, .preview-overlay)
+    )
     > .sa-main
     > .sa-header {
     padding-left: 90px;
   }
 
   :root[customtitlebar]:not([sizemode="fullscreen"])
-    #zotero-gpt-standalone:has(> .sa-sidebar:is(.collapsed, .preview-overlay))
+    #zotero-scribe-standalone:has(
+      > .sa-sidebar:is(.collapsed, .preview-overlay)
+    )
     > .sa-main
     > .sa-header
     > .sa-chat-title {
@@ -70,14 +74,14 @@
 
   @media (max-width: 899px) {
     :root[customtitlebar]:not([sizemode="fullscreen"])
-      #zotero-gpt-standalone:not(:has(> .sa-pdf-panel:not(.collapsed)))
+      #zotero-scribe-standalone:not(:has(> .sa-pdf-panel:not(.collapsed)))
       > .sa-main
       > .sa-header {
       padding-left: 90px;
     }
 
     :root[customtitlebar]:not([sizemode="fullscreen"])
-      #zotero-gpt-standalone:not(:has(> .sa-pdf-panel:not(.collapsed)))
+      #zotero-scribe-standalone:not(:has(> .sa-pdf-panel:not(.collapsed)))
       > .sa-main
       > .sa-header
       > .sa-chat-title {

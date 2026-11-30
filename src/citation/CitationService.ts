@@ -204,7 +204,7 @@ export class CitationService {
 
   public register(record: Omit<CitationRecord, "marker">): CitationRecord {
     this.counter += 1;
-    const marker = `zgp-${Date.now().toString(36)}-${this.counter}`;
+    const marker = `zs-${Date.now().toString(36)}-${this.counter}`;
     const entry = { ...record, marker };
     this.records.set(marker, entry);
     this.registry.registerMarker(marker, entry);

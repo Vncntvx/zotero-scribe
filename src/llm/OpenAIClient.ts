@@ -27,9 +27,8 @@ interface RawChatResponse {
 }
 
 /**
- * OpenAI-compatible chat client. The plugin supports one explicit protocol
- * today (`openai-chat`); endpoint resolution lives here so every consumer uses
- * the same URL and parameter rules.
+ * OpenAI-compatible chat-completions client. Endpoint resolution lives here so
+ * every consumer uses the same URL and parameter rules.
  */
 export class OpenAIClient {
   public async complete(
@@ -75,14 +74,15 @@ export class OpenAIClient {
   public endpoint(): string {
     const raw = String(getPref("api") ?? "").trim();
     if (!raw) return "";
-    const protocol = String(getPref("api.protocol") ?? "openai-chat");
-    if (protocol !== "openai-chat") {
+    const mode = String(getPref("api.urlMode") ?? "full").trim();
+    const base = raw.replace(/\/+$/, "");
+    if (mode === "full") {
+      if (/\/chat\/completions(?:\?|$)/.test(base)) return base;
       throw new Error(
-        `API protocol "${protocol}" is not supported by the rewritten client.`,
+        "The API is configured as a full URL but does not end in /chat/completions. Switch URL mode to Base URL or enter a full chat-completions endpoint.",
       );
     }
-    if (/\/(chat\/completions|responses)(?:\?|$)/.test(raw)) return raw;
-    const base = raw.replace(/\/+$/, "");
+    if (/\/chat\/completions(?:\?|$)/.test(base)) return base;
     if (/\/v1$/.test(base)) return `${base}/chat/completions`;
     return `${base}/v1/chat/completions`;
   }

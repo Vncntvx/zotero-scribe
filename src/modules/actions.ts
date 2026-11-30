@@ -1,11 +1,11 @@
-interface ProItem {
+interface ActionItem {
   id?: number;
   getDisplayTitle?: () => string;
   getField?: (field: string) => string;
   getNote?: () => string;
   isPDFAttachment?: () => boolean;
   isRegularItem?: () => boolean;
-  getBestAttachment?: () => Promise<ProItem | null | undefined>;
+  getBestAttachment?: () => Promise<ActionItem | null | undefined>;
 }
 
 interface ContextDocument {
@@ -14,7 +14,7 @@ interface ContextDocument {
 }
 
 interface MeetZotero {
-  items2documents?: (items: ProItem[]) => ContextDocument[];
+  items2documents?: (items: ActionItem[]) => ContextDocument[];
   pdf2documents?: (
     itemID: number,
     options?: { startPageIndex?: number; endPageIndex?: number },
@@ -34,7 +34,7 @@ interface ChatViews {
 interface MeetLike {
   Global?: {
     views?: ChatViews;
-    proActions?: Record<string, unknown>;
+    builtinActions?: Record<string, unknown>;
   };
   Zotero?: MeetZotero;
 }
@@ -47,7 +47,7 @@ interface InstallContext {
 const MAX_ITEMS = 12;
 const MAX_PDF_PAGES = 30;
 
-function selectedTitles(items: ProItem[]): string {
+function selectedTitles(items: ActionItem[]): string {
   return items
     .map((item) => {
       try {
@@ -60,7 +60,7 @@ function selectedTitles(items: ProItem[]): string {
     .join("\n");
 }
 
-async function pdfID(item: ProItem): Promise<number | undefined> {
+async function pdfID(item: ActionItem): Promise<number | undefined> {
   if (item.isPDFAttachment?.()) return item.id;
   if (item.isRegularItem?.() && item.getBestAttachment) {
     const attachment = await item.getBestAttachment();
@@ -71,7 +71,7 @@ async function pdfID(item: ProItem): Promise<number | undefined> {
 
 async function contextDocuments(
   meet: MeetLike,
-  items: ProItem[],
+  items: ActionItem[],
 ): Promise<ContextDocument[]> {
   const api = meet.Zotero;
   if (!api) return [];
@@ -116,7 +116,7 @@ async function contextDocuments(
   return documents;
 }
 
-function noteContext(items: ProItem[]): string {
+function noteContext(items: ActionItem[]): string {
   const notes = items
     .filter((item) => typeof item.getNote === "function")
     .map((item) => {
@@ -133,22 +133,22 @@ function noteContext(items: ProItem[]): string {
   return notes.join("\n\n");
 }
 
-export const BUILTIN_PRO_ACTIONS_MARKER = "builtin-pro-actions";
+export const BUILTIN_ACTIONS_MARKER = "builtin-actions";
 
 /**
- * Built-in replacements for the former protected Pro actions.
+ * Built-in replacements for the former protected actions.
  *
  * They run through the regular chat view, attach the selected items' PDF
  * context, and need no entitlement, activation or encrypted module.
  * Registering them per main window mirrors the lifecycle of the chat runtime.
  */
-export function installProActions({ window }: InstallContext): () => void {
+export function installBuiltinActions({ window }: InstallContext): () => void {
   const meet = (window as Window & { Meet?: MeetLike }).Meet;
   if (!meet?.Global) {
-    throw new Error("Chat runtime is not ready for built-in GPT actions.");
+    throw new Error("Chat runtime is not ready for built-in actions.");
   }
   const views = meet.Global.views;
-  const ask = async (prompt: string, items: ProItem[]) => {
+  const ask = async (prompt: string, items: ActionItem[]) => {
     if (!views || typeof views.ask !== "function") {
       throw new Error("Chat view is not ready.");
     }
@@ -161,14 +161,14 @@ export function installProActions({ window }: InstallContext): () => void {
     return views.ask(prompt, documents, []);
   };
 
-  const proActions = {
-    generateAIOutlines: (items: ProItem[]) =>
+  const builtinActions = {
+    generateAIOutlines: (items: ActionItem[]) =>
       ask(
         "请为以下文献生成结构化阅读大纲，按章节列出核心论点、方法与结论；引用原文时保留可定位的句子：\n\n" +
           selectedTitles(items),
         items,
       ),
-    generateAIFilledNotes: (items: ProItem[]) => {
+    generateAIFilledNotes: (items: ActionItem[]) => {
       const notes = noteContext(items);
       return ask(
         "请根据所选文献和笔记内容补全阅读笔记，区分已有内容与新增内容，不要编造原文没有的结论：\n\n" +
@@ -177,13 +177,13 @@ export function installProActions({ window }: InstallContext): () => void {
         items,
       );
     },
-    generateAIAnnotations: (items: ProItem[]) =>
+    generateAIAnnotations: (items: ActionItem[]) =>
       ask(
         "请针对以下文献给出可定位的标注建议。每条建议必须包含原文逐字句子、标注理由和颜色；只输出可验证的原文句子：\n\n" +
           selectedTitles(items),
         items,
       ),
-    generatePDFCanvases: (items: ProItem[]) =>
+    generatePDFCanvases: (items: ActionItem[]) =>
       ask(
         "请生成文献鸟瞰：主题、方法谱系、主要争议与关联文献建议；以结构化 Markdown 输出：\n\n" +
           selectedTitles(items),
@@ -191,14 +191,14 @@ export function installProActions({ window }: InstallContext): () => void {
       ),
   };
 
-  meet.Global.proActions = proActions;
-  Object.defineProperty(proActions, "builtinActions", {
-    value: BUILTIN_PRO_ACTIONS_MARKER,
+  meet.Global.builtinActions = builtinActions;
+  Object.defineProperty(builtinActions, "builtinActions", {
+    value: BUILTIN_ACTIONS_MARKER,
     enumerable: false,
   });
   return () => {
-    if (meet.Global?.proActions === proActions) {
-      meet.Global.proActions = undefined;
+    if (meet.Global?.builtinActions === builtinActions) {
+      meet.Global.builtinActions = undefined;
     }
   };
 }

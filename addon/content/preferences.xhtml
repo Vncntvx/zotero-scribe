@@ -1,2420 +1,376 @@
 <vbox
-  id="zotero-prefpane-zoterogpt"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+  id="zotero-prefpane-zoteroscribe"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window })"
 >
+  <linkset>
+    <html:link rel="localization" href="zoteroscribe-preferences.ftl" />
+  </linkset>
+
   <html:style>
-    @namespace html url("http://www.w3.org/1999/xhtml");
-    .virtualized-table-container { height: 300px; max-height: 300px; } /* Keep
-    prompt names clear of the table edge without affecting other tables. */
-    #zoterogpt-prefs-table .row > :first-child { box-sizing: border-box;
-    padding-inline-start: 8px; } description { opacity: 0.7; } .indent {
-    margin-left: 2em; display: inline-block; } groupbox ~ groupbox { margin-top:
-    18px; } /* Keep the shared addon update status at the far edge of the
-    preference heading. */ .ethereal-addon-update-heading { display: flex
-    !important; align-items: center !important; align-self: stretch !important;
-    flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important;
-    max-width: none !important; box-sizing: border-box !important; }
-    .ethereal-addon-update-heading > .ethereal-addon-update-status {
-    margin-inline-start: auto !important; margin-left: auto !important; } /* ──
-    card ── */ /* --material-panedivider is a full border shorthand in Zotero
-    Reader themes. */ .gpt-card { border: var(--material-panedivider);
-    border-radius: 8px; } .gpt-card-pad { padding: 1em 1.2em; }
-    .gpt-general-actions { padding: 0; } .gpt-about-heading { margin-top: 12px;
-    } .gpt-general-layout > .gpt-general-actions { grid-column: 3; grid-row: 2;
-    } .gpt-subtitle { font-size: 11px; font-weight: 600; color:
-    var(--fill-tertiary); margin: 14px 0 2px; } .gpt-subtitle:first-child {
-    margin-top: 0; } /* ── tab nav wrapper (position context for arrows) ── */
-    .gpt-tabs-wrapper { display: grid; grid-template-columns: 0 minmax(0, 1fr)
-    0; position: relative; border-radius: 8px 8px 0 0; background:
-    var(--material-mix-quarternary); overflow: hidden; } .gpt-tabs-nav {
-    grid-column: 2; position: relative; display: flex; align-items: stretch;
-    background: var(--material-mix-quarternary); overflow-x: scroll; overflow-y:
-    hidden; scrollbar-width: none; min-width: 0; } .gpt-tab-arrow { position:
-    relative !important; grid-row: 1 !important; z-index: 1 !important;
-    appearance: none !important; display: inline-flex !important; align-items:
-    center !important; justify-content: center !important; box-sizing:
-    border-box !important; height: 40px !important; min-height: 40px !important;
-    max-height: 40px !important; background: transparent !important; border:
-    none !important; padding: 0 !important; margin: 0 !important; cursor:
-    pointer !important; font-size: 18px !important; font-weight: 300 !important;
-    line-height: 1 !important; color: var(--fill-secondary) !important;
-    visibility: hidden !important; width: 0 !important; min-width: 0 !important;
-    max-width: 0 !important; overflow: hidden !important; }
-    .gpt-tabs-wrapper[data-overflow="true"] { grid-template-columns: 32px
-    minmax(0, 1fr) 32px; } .gpt-tabs-wrapper[data-overflow="true"]
-    .gpt-tab-arrow { visibility: visible !important; width: 32px !important;
-    min-width: 32px !important; max-width: 32px !important; }
-    .gpt-tab-arrow:disabled { color: var(--fill-quarternary) !important; cursor:
-    default !important; } .gpt-tab-arrow:not(:disabled):hover { color:
-    var(--fill-primary) !important; } .gpt-tab-prev { grid-column: 1 !important;
-    border-right: var(--material-panedivider) !important; } .gpt-tab-next {
-    grid-column: 3 !important; border-left: var(--material-panedivider)
-    !important; } .gpt-tab-indicator { position: absolute; bottom: 1px; height:
-    3px; background: var(--accent-blue); border-radius: 9999px; transition: left
-    0.22s cubic-bezier(.4,0,.2,1), width 0.22s cubic-bezier(.4,0,.2,1);
-    pointer-events: none; } .gpt-tab-btn { position: relative !important;
-    appearance: none !important; box-sizing: border-box !important; background:
-    transparent !important; border: none !important; border-radius: 0
-    !important; height: 40px !important; min-height: 40px !important;
-    max-height: 40px !important; padding: 11px 8px !important; margin: 0
-    !important; cursor: pointer !important; font-size: 13px !important;
-    line-height: 1.4 !important; color: var(--fill-secondary) !important;
-    white-space: nowrap !important; transition: color 0.15s !important; }
-    .gpt-tab-btn[hidden] { display: none !important; } .gpt-tab-btn:hover {
-    color: var(--fill-primary) !important; } .gpt-tab-btn[data-active="true"] {
-    color: var(--accent-blue) !important; font-weight: 500 !important;
-    background: transparent !important; box-shadow: inset 0 -3px 0
-    var(--accent-blue) !important; } .gpt-tabs-nav[data-indicator-ready="true"]
-    .gpt-tab-btn[data-active="true"] { box-shadow: none !important; }
-    .gpt-tab-content { margin-top: 0; } .gpt-usage-summary { display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap:
-    0; align-items: start; margin-bottom: 18px; } .gpt-usage-metric { display:
-    flex; flex-direction: column; gap: 5px; min-width: 0; } .gpt-usage-summary >
-    .gpt-usage-metric { padding-bottom: 14px; } .gpt-usage-breakdown {
-    grid-column: 1 / -1; } .gpt-usage-cache { grid-column: 1 / -1;
-    margin-bottom: 10px; } .gpt-usage-cache-heading { display: flex;
-    justify-content: space-between; gap: 12px; margin-bottom: 6px; color:
-    var(--fill-secondary); font-size: 12px; } .gpt-usage-cache-percent { color:
-    var(--accent-green); font-weight: 500; font-variant-numeric: tabular-nums; }
-    .gpt-usage-cache-track { height: 5px; overflow: hidden; border-radius: 3px;
-    background: var(--fill-quinary); } .gpt-usage-cache-fill { width: 0; height:
-    100%; border-radius: inherit; background: var(--accent-green); }
-    .gpt-usage-breakdown > summary { display: flex; align-items: center; gap:
-    5px; list-style: none; cursor: pointer; color: var(--fill-secondary);
-    font-size: 12px; padding: 4px 0; } .gpt-usage-breakdown >
-    summary::-webkit-details-marker { display: none; } .gpt-usage-breakdown >
-    summary > svg { flex: 0 0 14px; width: 14px; height: 14px; }
-    .gpt-usage-breakdown[open] > summary > svg { transform: rotate(90deg); }
-    .gpt-usage-breakdown > summary:hover { color: var(--fill-primary); }
-    .gpt-usage-breakdown .gpt-usage-metric { display: grid;
-    grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
-    column-gap: 16px; padding: 6px 0; } .gpt-usage-breakdown .gpt-usage-value {
-    font-size: 13px; font-weight: 500; } .gpt-usage-breakdown .gpt-usage-metric
-    > div { justify-content: flex-end; text-align: end; } .gpt-usage-metric >
-    div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px;
-    min-width: 0; } .gpt-usage-label, .gpt-usage-unit { color:
-    var(--fill-secondary); font-size: 12px; } .gpt-usage-label { display:
-    inline-flex; align-items: center; gap: 6px; } .gpt-usage-label > svg { flex:
-    0 0 16px; width: 16px; height: 16px; } .gpt-usage-input-icon { color:
-    var(--accent-green); } .gpt-usage-output-icon { color: var(--accent-blue); }
-    .gpt-usage-cache-icon { color: var(--accent-blue); transform: scale(.82);
-    transform-origin: center; } .gpt-usage-value { color: var(--fill-primary);
-    font-size: 20px; line-height: 1.2; font-weight: 500; font-variant-numeric:
-    tabular-nums; overflow-wrap: anywhere; } .gpt-usage-toolbar { display: flex;
-    flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
-    .gpt-usage-select, .gpt-setting-select { position: relative; min-width: 0;
-    max-width: 100%; } .gpt-usage-select:first-of-type { margin-inline-start:
-    auto; max-width: min(300px, 100%); } .gpt-usage-select > svg,
-    .gpt-setting-select > svg { position: absolute; inset-inline-end: 8px; top:
-    50%; transform: translateY(-50%); width: 14px; height: 14px; pointer-events:
-    none; color: var(--fill-secondary); } .gpt-usage-toolbar select,
-    .gpt-setting-select > select { width: 100%; min-width: 0; box-sizing:
-    border-box; appearance: none; color: var(--fill-primary); background:
-    var(--material-background); border: 1px solid var(--material-border);
-    border-radius: 4px; padding: 3px 6px; padding-inline-end: 30px !important; }
-    .gpt-usage-toolbar select, .gpt-setting-select > select, .gpt-usage-toolbar
-    option, .gpt-setting-select option { font-weight: 400 !important; }
-    #gpt-tab-other-params > .gpt-settings-divider { border: 0; border-top:
-    var(--material-border50); margin: 8px 0; } .gpt-usage-scroll { overflow-x:
-    auto; padding: 2px; } .gpt-usage-calendar { min-width: 590px; }
-    .gpt-usage-grid, .gpt-usage-months { display: grid; grid-template-columns:
-    repeat(var(--usage-columns, 53), minmax(0, 1fr)); gap: 3px; }
-    .gpt-usage-grid { grid-template-rows: repeat(7, auto); } .gpt-usage-months {
-    color: var(--fill-secondary); font-size: 10px; height: 18px; margin-top:
-    7px; } .gpt-usage-day { display: block; aspect-ratio: 1; min-width: 0;
-    border-radius: 2px; background: var(--fill-quinary); }
-    .gpt-usage-day[data-level="1"] { background: var(--accent-blue10); }
-    .gpt-usage-day[data-level="2"] { background: var(--accent-blue30); }
-    .gpt-usage-day[data-level="3"] { background: var(--accent-blue50); }
-    .gpt-usage-day[data-level="4"] { background: var(--accent-blue); }
-    .gpt-usage-day[data-future="true"] { opacity: .35; }
-    .gpt-usage-day:focus-visible, .gpt-usage-day:hover { outline: 1px solid
-    var(--fill-secondary); outline-offset: 1px; } .gpt-usage-footer { display:
-    flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px;
-    font-size: 11px; color: var(--fill-secondary); } .gpt-usage-detail {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; flex: 1;
-    min-width: 140px; min-height: 16px; } .gpt-usage-day-detail { display:
-    inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-    .gpt-usage-day-metric { display: inline-flex; align-items: center; gap: 4px;
-    white-space: nowrap; } .gpt-usage-day-metric > svg { width: 15px; height:
-    15px; } .gpt-usage-legend { display: flex; align-items: center; gap: 4px; }
-    .gpt-usage-legend .gpt-usage-day { width: 10px; height: 10px; } /* ── info
-    card per tab ── */ .tab-info-card { display: flex !important; align-items:
-    center !important; gap: 14px !important; background: linear-gradient(135deg,
-    var(--accent-blue10) 0%, transparent 100%) !important; border: 1px solid
-    var(--accent-blue30) !important; border-radius: 10px !important; padding:
-    12px 15px !important; margin-bottom: 1em !important; } .tab-info-icon-wrap {
-    flex-shrink: 0 !important; width: 42px !important; height: 42px !important;
-    border-radius: 50% !important; background-color: var(--accent-blue10)
-    !important; color: var(--accent-blue) !important; display: flex !important;
-    align-items: center !important; justify-content: center !important; }
-    .tab-info-icon-wrap svg { width: 22px; height: 22px; display: block; } /*
-    Give the Connector mark more presence without changing the shared icon
-    circle or the layout of the other Pro tabs. */ #gpt-tab-connector
-    .tab-info-icon-wrap.tab-icon-connector svg { width: 28px; height: 28px; }
-    .tab-info-body { flex: 1 !important; min-width: 0 !important; }
-    .tab-info-title { font-weight: 600 !important; font-size: 13.5px !important;
-    margin-bottom: 3px !important; color: var(--fill-primary) !important; }
-    .tab-info-desc { font-size: 11.5px !important; color: var(--fill-secondary)
-    !important; line-height: 1.55 !important; } /* Anchored, opaque bubble;
-    colors follow the pinned Zotero Reader themes. */
-    #zotero-gpt-connector-mode-notice { position: fixed; z-index: 10000;
-    box-sizing: border-box; margin: 0; border: var(--material-border);
-    border-radius: 10px; background: var(--material-background); color:
-    var(--fill-primary); box-shadow: 0 8px 24px var(--fill-quarternary), 0 2px
-    6px var(--fill-quinary); font-size: 12px; line-height: 1.5; text-align:
-    start; } #zotero-gpt-connector-mode-notice[hidden] { display: none
-    !important; } #zotero-gpt-connector-mode-notice::before { content: "";
-    position: absolute; left: var(--connector-notice-arrow-x); bottom: -7px;
-    width: 12px; height: 12px; box-sizing: border-box; transform:
-    translateX(-50%) rotate(45deg); background: var(--material-background);
-    border-right: var(--material-border); border-bottom: var(--material-border);
-    } #zotero-gpt-connector-mode-notice[data-side="below"]::before { top: -7px;
-    bottom: auto; transform: translateX(-50%) rotate(225deg); }
-    #zotero-gpt-connector-mode-notice .gpt-connector-notice-content {
-    box-sizing: border-box; overflow: auto; padding: 14px 16px; }
-    #zotero-gpt-connector-mode-notice .gpt-connector-notice-title {
-    margin-bottom: 5px; font-size: 12px; font-weight: 600; }
-    #zotero-gpt-connector-mode-notice .gpt-connector-notice-message { color:
-    var(--fill-secondary); overflow-wrap: anywhere; }
-    #zotero-gpt-connector-mode-notice .gpt-connector-notice-actions { display:
-    flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top:
-    12px; } #zotero-gpt-connector-mode-notice html|button { appearance: none;
-    min-width: 0; min-height: 28px; margin: 0; padding: 4px 12px; border:
-    var(--material-border); border-radius: 6px; background:
-    var(--material-button); color: var(--fill-primary); font: inherit; cursor:
-    pointer; } #zotero-gpt-connector-mode-notice html|button:hover { background:
-    var(--material-mix-quinary); } #zotero-gpt-connector-mode-notice
-    html|button.gpt-connector-notice-switch { border-color: var(--accent-blue);
-    background: var(--accent-blue); color: var(--accent-white); }
-    #zotero-gpt-connector-mode-notice
-    html|button.gpt-connector-notice-switch:hover { box-shadow: inset 0 0 0 20px
-    var(--fill-quinary); } #zotero-gpt-connector-mode-notice
-    html|button:focus-visible { outline: 2px solid var(--accent-blue);
-    outline-offset: 2px; } .tab-info-steps { display: flex !important;
-    align-items: center !important; gap: 5px !important; margin-top: 7px
-    !important; flex-wrap: wrap !important; } .tab-step { display: inline-flex
-    !important; align-items: center !important; gap: 5px !important; background:
-    var(--accent-blue10) !important; border-radius: 20px !important; padding:
-    3px 9px 3px 3px !important; font-size: 11px !important; line-height: 1
-    !important; color: var(--fill-primary) !important; } .tab-step-num {
-    display: inline-flex !important; align-items: center !important;
-    justify-content: center !important; width: 17px !important; height: 17px
-    !important; min-width: 17px !important; border-radius: 50% !important;
-    background: var(--accent-blue) !important; color: var(--accent-white)
-    !important; font-size: 10px !important; font-weight: 700 !important;
-    line-height: 1 !important; flex-shrink: 0 !important; } .tab-step-arrow {
-    color: var(--fill-tertiary) !important; font-size: 13px !important; } /* ──
-    connector settings ── */ /* Keep the connector surface deterministic inside
-    the surrounding XUL box. */ #gpt-tab-connector { width: 100% !important;
-    min-width: 0 !important; box-sizing: border-box !important; }
-    #gpt-tab-connector .gpt-connector-intro { width: 100% !important; min-width:
-    0 !important; box-sizing: border-box !important; /* Keep the gradient's
-    transparent end from tiling into the border. */ background-origin:
-    border-box !important; margin-bottom: 1em !important; } #gpt-tab-connector
-    #zotero-gpt-connector-card { width: 100% !important; min-width: 0
-    !important; box-sizing: border-box !important; padding: 0 16px !important;
-    margin-top: 0 !important; border: var(--material-border) !important;
-    border-radius: 10px !important; background: var(--material-background)
-    !important; } #gpt-tab-connector .gpt-connector-enable-row { display: flex
-    !important; flex-direction: row !important; flex-wrap: wrap !important;
-    align-items: center !important; justify-content: flex-start !important;
-    width: 100% !important; min-width: 0 !important; min-height: 28px
-    !important; box-sizing: border-box !important; gap: 12px !important; margin:
-    0 !important; padding: 16px 0 !important; } #gpt-tab-connector
-    .gpt-connector-enable-controls { display: flex !important; align-items:
-    center !important; flex-wrap: wrap !important; gap: 12px !important;
-    min-width: 0 !important; } #gpt-tab-connector .gpt-connector-enabled { flex:
-    0 1 auto !important; min-width: 0 !important; max-width: 100% !important;
-    margin: 0 !important; white-space: nowrap !important; color:
-    var(--fill-primary) !important; font-size: 12.5px !important; }
-    #gpt-tab-connector .gpt-connector-enabled:has(input:disabled) { color:
-    var(--fill-tertiary) !important; cursor: default; } /* Match Style's
-    segmented control; equal tracks and a constant font weight keep the
-    indicator stable while leaving room for localized labels. */
-    #gpt-tab-connector .gpt-connector-mode { position: relative !important;
-    isolation: isolate !important; display: inline-grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; flex: 0 0 auto
-    !important; align-items: stretch !important; justify-content: stretch
-    !important; width: max-content !important; min-width: 220px !important;
-    max-width: 100% !important; height: 34px !important; min-height: 34px
-    !important; box-sizing: border-box !important; gap: 0 !important; padding:
-    3px !important; margin: 0 !important; margin-inline-start: auto !important;
-    border: 0 !important; border-radius: 8px !important; background:
-    var(--material-mix-quinary) !important; } /* One raised thumb moves beneath
-    both icon-and-label choices. Blue is reserved for the selected foreground
-    instead of filling the button. */ #gpt-tab-connector
-    .gpt-connector-mode::before { content: ""; position: absolute; z-index: 0;
-    inset: 3px auto 3px 3px; width: calc((100% - 6px) / 2); border-radius: 6px;
-    background: var(--material-button); box-shadow: 0 1px 3px
-    var(--fill-quarternary), inset 0 0 0 1px var(--color-border50); transform:
-    translateX(0); transition: transform .18s cubic-bezier(.2, .8, .2, 1);
-    pointer-events: none; } #gpt-tab-connector .gpt-connector-mode:has(>
-    html|button[data-mode="userscript"][aria-pressed="true"])::before {
-    transform: translateX(100%); } /* The document mixes XUL and XHTML. Prefix
-    XHTML buttons explicitly so the connector layout wins over the generic
-    pro-tab button rules. */ #gpt-tab-connector .gpt-connector-mode >
-    html|button { display: inline-flex !important; align-items: center
-    !important; justify-content: center !important; gap: 6px !important; width:
-    100% !important; min-width: 0 !important; max-width: none !important;
-    height: 28px !important; min-height: 28px !important; box-sizing: border-box
-    !important; margin: 0 !important; padding: 5px 11px !important; appearance:
-    none !important; border: 0 !important; border-radius: 6px !important;
-    background: transparent !important; color: var(--fill-secondary) !important;
-    font: inherit !important; font-size: 12px !important; font-weight: 500
-    !important; line-height: 1 !important; white-space: nowrap !important;
-    overflow: hidden !important; text-overflow: ellipsis !important; cursor:
-    pointer !important; transition: color .15s ease; position: relative
-    !important; z-index: 1 !important; } #gpt-tab-connector
-    .gpt-connector-mode-icon { display: inline-flex; align-items: center;
-    justify-content: center; flex: 0 0 16px; width: 16px; height: 16px; }
-    #gpt-tab-connector .gpt-connector-mode-icon svg { display: block; width:
-    16px; height: 16px; } #gpt-tab-connector .gpt-connector-mode-label {
-    min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    #gpt-tab-connector .gpt-connector-mode >
-    html|button:hover:not([aria-pressed="true"]) { background: transparent
-    !important; color: var(--fill-secondary) !important; } #gpt-tab-connector
-    .gpt-connector-mode > html|button[aria-pressed="true"] { border-color:
-    transparent !important; background: transparent !important; color:
-    var(--accent-blue) !important; font-weight: 500 !important; box-shadow: none
-    !important; } #gpt-tab-connector .gpt-connector-mode >
-    html|button:focus-visible { outline: 2px solid var(--accent-blue)
-    !important; outline-offset: -2px !important; } @media
-    (prefers-reduced-motion: reduce) { #gpt-tab-connector
-    .gpt-connector-mode::before, #gpt-tab-connector .gpt-connector-mode >
-    html|button { transition: none !important; } } #gpt-tab-connector
-    .gpt-connector-status-row { display: flex !important; align-items: center
-    !important; justify-content: space-between !important; width: 100%
-    !important; min-width: 0 !important; box-sizing: border-box !important; gap:
-    12px !important; padding: 16px 0 !important; border: 0 !important;
-    border-top: var(--material-border50) !important; border-radius: 0
-    !important; background: transparent !important; } #gpt-tab-connector
-    .gpt-connector-status-copy { min-width: 0 !important; flex: 1 1 auto
-    !important; } #gpt-tab-connector .gpt-connector-status-line { display: flex
-    !important; align-items: center !important; flex-wrap: wrap !important; gap:
-    7px !important; font-size: 12.5px !important; font-weight: 600 !important; }
-    #gpt-tab-connector .gpt-connector-status-dot { display: inline-block
-    !important; width: 7px !important; height: 7px !important; min-width: 7px
-    !important; border-radius: 50% !important; background: var(--fill-tertiary)
-    !important; flex: 0 0 auto !important; } #gpt-tab-connector
-    .gpt-connector-status-dot[data-status="running"] { background:
-    var(--accent-green) !important; } #gpt-tab-connector
-    .gpt-connector-status-detail { color: var(--fill-secondary) !important;
-    font-size: 11.5px !important; margin-top: 3px !important; white-space:
-    normal !important; overflow-wrap: anywhere !important; } #gpt-tab-connector
-    .gpt-connector-status-detail [data-tone="update"] { color:
-    var(--fill-secondary) !important; font-weight: 400 !important; }
-    #gpt-tab-connector .gpt-connector-status-detail [data-tone="error"] { color:
-    var(--accent-red) !important; } #gpt-tab-connector
-    html|button.gpt-connector-button { display: inline-flex !important;
-    align-items: center !important; justify-content: center !important; gap: 6px
-    !important; flex: 0 0 auto !important; width: auto !important; min-width: 0
-    !important; min-height: 30px !important; height: auto !important; margin: 0
-    !important; padding: 5px 10px !important; box-sizing: border-box !important;
-    appearance: none !important; border: var(--material-border) !important;
-    border-radius: 5px !important; background: var(--material-button)
-    !important; color: var(--fill-primary) !important; font: inherit !important;
-    font-size: 11.5px !important; font-weight: 500 !important; line-height: 1.4
-    !important; white-space: nowrap !important; cursor: pointer !important; }
-    #gpt-tab-connector html|button.gpt-connector-button:hover:not([disabled]) {
-    background: color-mix(in srgb, var(--material-button), var(--fill-quinary))
-    !important; } #gpt-tab-connector
-    html|button.gpt-connector-button:focus-visible { outline: 2px solid
-    var(--accent-blue) !important; outline-offset: 2px !important; }
-    #gpt-tab-connector html|button.gpt-connector-button[disabled] {
-    border-color: var(--fill-quarternary) !important; background:
-    var(--fill-quarternary) !important; color: var(--fill-secondary) !important;
-    cursor: default !important; } #gpt-tab-connector
-    html|button#help-zotero-gpt-connector { padding: 5px 0 !important; border: 0
-    !important; background: transparent !important; color: var(--accent-blue)
-    !important; box-shadow: none !important; } #gpt-tab-connector
-    html|button#help-zotero-gpt-connector:hover > html|span[data-pref-l10n] {
-    text-decoration: underline; text-underline-offset: 3px; } #gpt-tab-connector
-    .gpt-connector-icon { display: inline-flex; align-items: center;
-    justify-content: center; width: 13px; height: 13px; flex: 0 0 13px; }
-    #gpt-tab-connector .gpt-connector-button svg { width: 13px; height: 13px;
-    flex: 0 0 auto; } #zotero-gpt-connector-primary-action[aria-busy="true"] svg
-    { animation: gptConnectorSpin .9s linear infinite; transform-origin: center;
-    } @keyframes gptConnectorSpin { to { transform: rotate(360deg); } } @media
-    (prefers-reduced-motion: reduce) {
-    #zotero-gpt-connector-primary-action[aria-busy="true"] svg { animation:
-    none; } } #gpt-tab-connector html|button.gpt-connector-button[hidden] {
-    display: none !important; } #gpt-tab-connector .gpt-connector-actions {
-    display: flex !important; align-items: center !important; flex: 0 0 auto
-    !important; flex-wrap: wrap !important; justify-content: flex-end
-    !important; gap: 8px !important; max-width: 100% !important; margin: 0
-    !important; } #gpt-tab-connector #zotero-gpt-connector-mode { display: none;
-    } @media (max-width: 440px) { #gpt-tab-connector .gpt-connector-enable-row {
-    align-items: flex-start !important; flex-direction: column !important; gap:
-    8px !important; } #gpt-tab-connector .gpt-connector-mode { align-self:
-    stretch !important; flex: 0 0 100% !important; width: 100% !important;
-    min-width: 0 !important; max-width: 100% !important; margin-inline-start: 0
-    !important; } #gpt-tab-connector .gpt-connector-status-row { align-items:
-    flex-start !important; flex-direction: column !important; }
-    #gpt-tab-connector .gpt-connector-actions { justify-content: flex-start
-    !important; } } /* ── general: aligned form rows ── */ .gpt-row { display:
-    flex; align-items: center; margin: 4px 0; } .gpt-tab-content >
-    .gpt-row:first-child, #embeddings-settings > .gpt-row:first-child {
-    margin-top: 1px; } .gpt-tab-content > .gpt-row:last-child,
-    #embeddings-settings > .gpt-row:last-child { margin-bottom: 1px; }
-    .gpt-row-label { flex: 0 0 auto !important; font-size: 12px !important;
-    color: var(--fill-secondary) !important; } .gpt-row-check { display: flex;
-    align-items: center; flex: 0 0 124px !important; box-sizing: border-box;
-    max-width: 124px; overflow: visible; } .gpt-row-check checkbox { margin: 0;
-    } .gpt-row .gpt-combo { flex: 1 1 auto; width: auto; min-width: 0; }
-    .gpt-api-endpoint-block { display: grid; grid-template-columns: max-content
-    minmax(0, 1fr) max-content; gap: 4px 8px; align-items: center; margin: 1px 0
-    6px; } .gpt-api-endpoint-block > .gpt-combo { width: auto; max-width: none;
-    min-width: 0; } .gpt-api-endpoint-block > .gpt-combo > input {
-    padding-right: 3px !important; } .gpt-api-endpoint-block > .gpt-combo >
-    .gpt-combo-btn { flex-basis: 22px !important; width: 22px !important;
-    min-width: 22px !important; } .gpt-api-protocol-row { margin: 1px 0 0; }
-    .gpt-api-protocol-hint { margin: 4px 0 6px; color: var(--fill-secondary);
-    font-size: 11px; line-height: 1.4; } .gpt-full-url-toggle { display:
-    inline-flex; align-items: center; gap: 6px; height: 28px; color:
-    var(--fill-secondary); font-size: 11.5px; white-space: nowrap; cursor:
-    pointer; user-select: none; } .gpt-full-url-toggle input { position:
-    absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .gpt-full-url-track { position: relative; width: 28px; height: 16px;
-    box-sizing: border-box; border: var(--material-border); border-radius: 8px;
-    background: var(--material-mix-quarternary); transition: background .12s
-    ease, border-color .12s ease; } .gpt-full-url-track::after { content: "";
-    position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
-    border-radius: 50%; background: var(--fill-tertiary); transition: transform
-    .12s ease, background .12s ease; } .gpt-full-url-toggle[data-checked="true"]
-    .gpt-full-url-track { border-color: var(--accent-blue); background:
-    var(--accent-blue); } .gpt-full-url-toggle[data-checked="true"]
-    .gpt-full-url-track::after { transform: translateX(12px); background:
-    var(--accent-white); } .gpt-full-url-toggle:has(input:focus-visible)
-    .gpt-full-url-track { outline: 2px solid var(--accent-blue); outline-offset:
-    1px; } .gpt-api-endpoint-preview { display: flex; grid-column: 1 / 4;
-    min-width: 0; gap: 12px; padding: 4px 0 5px; color: var(--fill-tertiary);
-    font-size: 11.5px; line-height: 1.4; } .gpt-api-endpoint-preview[hidden] {
-    display: none; } .gpt-api-endpoint-label { flex: 0 0 auto; color:
-    var(--fill-secondary); font-family: inherit; font-size: 12px; font-weight:
-    400; } .gpt-api-final-url { min-width: 0; font-family: monospace; color:
-    var(--fill-secondary); overflow-wrap: anywhere; user-select: text; }
-    .gpt-secret-field { position: relative; display: inline-flex; align-items:
-    center; justify-content: center; box-sizing: border-box; flex: 1 1 auto;
-    min-width: 0; height: 28px; border: var(--material-border); border-radius:
-    5px; background: var(--material-background); overflow: hidden; } /* Keep
-    Gecko's native thumb, as in Style settings dialogs. */ .gpt-row
-    input[type="range"] { flex: 1 1 auto; min-width: 0; height: 20px; margin: 0
-    4px; appearance: none; border: none; padding: 0; background: transparent;
-    box-shadow: none; accent-color: var(--accent-blue); } .gpt-row
-    input[type="range"]::-moz-range-track { height: 4px; border: none;
-    border-radius: 10px; background: var(--fill-quarternary); box-shadow: none;
-    } .gpt-row input[type="range"]::-moz-range-progress { height: 4px; border:
-    none; border-radius: 10px; background: var(--accent-blue); box-shadow: none;
-    } .gpt-row input[type="range"]:focus-visible { outline: 2px solid
-    var(--accent-blue); outline-offset: 2px; border-radius: 3px; } .gpt-row
-    input[type="range"]:disabled::-moz-range-progress { background:
-    var(--fill-secondary); } .gpt-slider-value { display: inline-flex;
-    align-items: center; justify-content: center; flex: 0 0 auto; width:
-    max-content; min-width: 0; box-sizing: border-box; padding: 2px 6px;
-    border-radius: 4px; background: var(--material-mix-quarternary); color:
-    var(--fill-secondary); font-size: 11.5px; text-align: center;
-    font-variant-numeric: tabular-nums; } .gpt-effort-control { display: flex;
-    flex: 1 1 auto; min-width: 0; } .gpt-effort-control > input[type="range"] {
-    width: 100%; } .gpt-effort-value { min-width: 0; } /* Editable numbers use
-    text-field colors, not read-only value chips. */ .gpt-num-input { width:
-    var(--gpt-num-input-width, 7.5ch) !important; min-width: 5.5ch !important;
-    max-width: 16ch !important; flex: 0 0 auto !important; text-align: center;
-    appearance: none !important; box-sizing: border-box !important; height: 20px
-    !important; min-height: 20px !important; padding: 2px 6px !important;
-    margin: 0 !important; border: var(--material-border) !important;
-    border-radius: 4px !important; background: var(--material-background)
-    !important; color: var(--fill-primary) !important; font: inherit !important;
-    font-size: 11.5px !important; line-height: normal !important; box-shadow:
-    none !important; } .gpt-num-input:focus { outline: none !important;
-    border-color: var(--accent-blue) !important; box-shadow: 0 0 0 1px
-    var(--accent-blue) !important; } /* Fixed value columns keep the three
-    parameter tracks aligned while editing. */ .gpt-parameter-row { display:
-    grid; grid-template-columns: 124px minmax(0, 1fr) 76px; column-gap: 8px;
-    min-width: 0; } .gpt-parameter-row > * { margin: 0 !important; }
-    .gpt-parameter-row input[type="range"] { width: 100%; box-sizing:
-    border-box; margin: 0 !important; padding: 0; } .gpt-parameter-row >
-    .gpt-slider-value, .gpt-parameter-row > .gpt-num-input { width: 100%
-    !important; min-width: 0 !important; max-width: 100% !important; height:
-    20px !important; min-height: 20px !important; padding: 0 6px !important;
-    line-height: 20px !important; font-variant-numeric: tabular-nums !important;
-    } .gpt-parameter-row > .gpt-slider-value > label { margin: 0 !important; }
-    .gpt-row[data-disabled="true"] input[type="range"],
-    .gpt-row[data-disabled="true"] .gpt-slider-value,
-    .gpt-row[data-disabled="true"] .gpt-num-input { opacity: .45; }
-    .gpt-tab-divider { position: relative; height: 9px; margin: 4px 0 2px; }
-    .gpt-tab-divider::after { content: ""; position: absolute; top: 4px; right:
-    0; left: 0; height: 1px; background: var(--color-border50); opacity: 0;
-    transition: opacity .12s ease; } .gpt-tab-divider:hover::after { opacity: 1;
-    } .gpt-row-slim { max-width: 26em; } .gpt-prompt-cache-row { display: flex;
-    flex-wrap: wrap; } .gpt-prompt-cache-row .gpt-row-check { flex: 0 1 auto
-    !important; min-width: 0; max-width: none; } .gpt-info { display:
-    inline-flex; align-items: center; justify-content: center; flex: 0 0 15px;
-    width: 15px; height: 15px; margin-inline-start: 8px !important; box-sizing:
-    border-box; border-radius: 50%; border: 1px solid var(--fill-tertiary);
-    color: var(--fill-tertiary); font-size: 10px; font-weight: 700; line-height:
-    1; cursor: help; user-select: none; } .gpt-info:hover { color:
-    var(--fill-secondary); border-color: var(--fill-secondary); } /* ── advanced
-    chat settings ── */ .gpt-advanced-settings { margin-top: 8px; border:
-    var(--material-border); border-radius: 6px; overflow: visible; }
-    .gpt-advanced-settings-toggle { display: flex !important; align-items:
-    center !important; gap: 6px !important; width: 100% !important; min-height:
-    30px !important; box-sizing: border-box !important; margin: 0 !important;
-    padding: 5px 10px !important; appearance: none !important; border: 0
-    !important; border-radius: 4px !important; background: transparent
-    !important; color: var(--fill-secondary) !important; font: inherit
-    !important; font-size: 12px !important; font-weight: 600 !important;
-    line-height: 1.4 !important; text-align: start !important; cursor: pointer
-    !important; } .gpt-advanced-settings-toggle:hover { background:
-    var(--material-mix-quarternary) !important; color: var(--fill-primary)
-    !important; } .gpt-advanced-settings-toggle:focus-visible { outline: 2px
-    solid var(--accent-blue) !important; outline-offset: -1px !important; }
-    .gpt-advanced-settings-chevron { display: inline-flex; width: 14px; height:
-    14px; flex: 0 0 14px; color: var(--fill-secondary); transition: transform
-    .15s ease; } .gpt-advanced-settings-chevron svg { width: 14px; height: 14px;
-    } .gpt-advanced-settings-toggle[aria-expanded="true"]
-    .gpt-advanced-settings-chevron { transform: rotate(180deg); }
-    .gpt-advanced-settings-content { display: flex; flex-direction: column; gap:
-    8px; padding: 4px 10px 10px; } .gpt-advanced-settings-content[hidden] {
-    display: none !important; } .gpt-advanced-settings-content .gpt-row {
-    margin: 0; min-height: 32px; } .gpt-advanced-settings-content .gpt-row-label
-    { flex: 0 0 116px !important; max-width: 116px; }
-    .gpt-advanced-settings-content .gpt-edit-button { flex: 0 0 auto !important;
-    min-width: 68px; padding: 0 13px !important; } /* ── general: connectivity
-    test ── */ .gpt-test { margin-top: 10px; } .gpt-test-head { display: flex;
-    flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0;
-    margin-bottom: 8px; } .gpt-test-title { font-size: 11px; font-weight: 400;
-    letter-spacing: .02em; color: var(--fill-primary); } .gpt-test-split {
-    position: relative; display: inline-flex; align-items: stretch; }
-    .gpt-general-actions #test-connectivity { border-start-end-radius: 0
-    !important; border-end-end-radius: 0 !important; margin: 0 !important; }
-    .gpt-general-actions #connectivity-scope-toggle { display: inline-flex;
-    align-items: center; justify-content: center; min-width: 28px; padding: 0
-    6px !important; margin: 0 !important; border-start-start-radius: 0
-    !important; border-end-start-radius: 0 !important; border-inline-start: 1px
-    solid var(--accent-blue50) !important; } .gpt-test html|button:focus-visible
-    { outline: 2px solid var(--accent-blue); outline-offset: 2px; } .gpt-test
-    [hidden] { display: none !important; } .gpt-test-output { width: 100%;
-    box-sizing: border-box; min-height: calc(1.5em + 22px); max-height: calc(9em
-    + 22px); margin: 0; padding: 10px; font-family: inherit; font-size: 11.5px;
-    line-height: 1.5; border: var(--material-border); border-radius: 6px;
-    background: transparent; color: var(--fill-secondary); overflow-y: auto;
-    overflow-x: hidden; white-space: pre-wrap; overflow-wrap: anywhere;
-    user-select: text; } .gpt-test-model + .gpt-test-model { margin-top: 10px; }
-    .gpt-test-model-summary { display: flex; flex-wrap: nowrap; align-items:
-    center; gap: 6px 10px; } .gpt-test-model-state { display: inline-flex; flex:
-    1; min-width: 0; align-items: center; gap: 6px; } .gpt-test-model-spinner {
-    display: inline-flex; flex: 0 0 13px; width: 13px; height: 13px; color:
-    var(--accent-blue); animation: gptConnectivitySpin 1s linear infinite; }
-    @keyframes gptConnectivitySpin { to { transform: rotate(360deg); } } @media
-    (prefers-reduced-motion: reduce) { .gpt-test-model-spinner { animation:
-    none; } } .gpt-test-model-status { flex: 1; min-width: 0; white-space:
-    nowrap; overflow: hidden; text-overflow: ellipsis; } .gpt-test-model-badge {
-    display: inline-block; flex: 0 0 auto; padding: 2px 7px; border-radius: 5px;
-    font-size: 11px; font-weight: 500; white-space: nowrap; }
-    .gpt-test-model-badge--chat { background: var(--accent-blue10); color:
-    color-mix(in srgb, var(--accent-blue) 65%, var(--fill-primary)); }
-    .gpt-test-model-badge--embedding { background: color-mix(in srgb,
-    var(--accent-green) 14%, transparent); color: color-mix(in srgb,
-    var(--accent-green) 65%, var(--fill-primary)); } .gpt-test-model-diagnostics
-    { margin-top: 6px; white-space: normal; } .gpt-test-certificate { margin:
-    6px 0 0; font: inherit; } .gpt-test-model-disclosure { display: flex;
-    align-items: center; gap: 4px; width: fit-content; list-style: none; color:
-    var(--fill-secondary); cursor: pointer; } .gpt-test-model-disclosure::marker
-    { content: ""; } .gpt-test-model-disclosure::-webkit-details-marker {
-    display: none; } .gpt-test-model-disclosure-icon { display: inline-flex;
-    flex: 0 0 13px; transform: rotate(-90deg); }
-    .gpt-test-model-diagnostics[open] > .gpt-test-model-disclosure
-    .gpt-test-model-disclosure-icon { transform: rotate(0); }
-    .gpt-test-model-disclosure:hover { color: var(--fill-primary); }
-    .gpt-test-model-detail { margin: 6px 0 0; padding: 8px 10px; border:
-    var(--material-border); border-radius: 5px; background:
-    var(--material-background); color: var(--fill-secondary); font-family:
-    monospace; font-size: inherit; white-space: pre-wrap; overflow-wrap:
-    anywhere; } .gpt-test-line { min-height: 1.5em; } .gpt-test-line--muted {
-    color: var(--fill-tertiary); } /* Muted semantic mixes keep diagnostic
-    highlights calm in both Zotero themes. */ .gpt-test-line--error { color:
-    color-mix(in srgb, var(--accent-red) 58%, var(--fill-secondary)); }
-    .gpt-test-line--ok { color: color-mix(in srgb, var(--accent-green) 54%,
-    var(--fill-secondary)); } .gpt-test-line .tok-method { color: color-mix(in
-    srgb, var(--accent-blue) 58%, var(--fill-secondary)); font-weight: 700; }
-    .gpt-test-line .tok-url { color: var(--fill-primary); } .gpt-test-help-link
-    { color: var(--accent-blue); cursor: pointer; text-decoration: underline;
-    text-underline-offset: 2px; } .gpt-test-help-link:hover { color:
-    var(--fill-primary); } .gpt-test-output:focus,
-    .gpt-test-output:-moz-focusring { outline: none; box-shadow: none; border:
-    var(--material-border); } .gpt-test-note { margin-top: 8px; color:
-    var(--fill-secondary); font-size: 11px; overflow-wrap: anywhere; }
-    .gpt-test-actions { display: flex; align-items: center; flex-wrap: wrap;
-    justify-content: space-between; gap: 8px; margin-top: 8px; }
-    .gpt-test-run-actions { display: flex; align-items: center; gap: 8px;
-    flex-wrap: wrap; } #test-help { margin-inline-start: auto; }
-    .gpt-general-actions button[disabled], .gpt-general-actions
-    html|button[disabled] { opacity: .55 !important; cursor: default !important;
-    } .gpt-general-actions .gpt-btn-primary { min-width: 5em; background:
-    var(--accent-blue) !important; border-color: transparent !important; color:
-    var(--accent-white) !important; } .gpt-general-actions
-    .gpt-btn-primary:hover { background: color-mix(in srgb, var(--accent-blue)
-    88%, black) !important; } /* Shared editable and select-only comboboxes. */
-    .gpt-combo { position: relative; display: inline-flex; align-items: stretch;
-    box-sizing: border-box; width: 25em; max-width: 100%; height: 28px; border:
-    var(--material-border); border-radius: 5px; background:
-    var(--material-background); } .gpt-combo:focus-within { border-color:
-    var(--accent-blue); box-shadow: 0 0 0 1px var(--accent-blue); } .gpt-combo >
-    input { flex: 1; width: auto !important; height: 26px !important; border:
-    none !important; background: transparent !important; color:
-    var(--fill-primary) !important; box-shadow: none !important; outline: none
-    !important; margin: 0 !important; padding: 0 9px !important; min-width: 0; }
-    .gpt-combo > input[readonly] { cursor: pointer; text-overflow: ellipsis; }
-    .gpt-combo-btn { appearance: none !important; display: inline-flex
-    !important; align-items: center !important; justify-content: center
-    !important; flex: 0 0 30px !important; width: 30px !important; height: 26px
-    !important; min-width: 30px !important; min-height: 26px !important;
-    max-height: none !important; border: none !important; border-radius: 0 5px
-    5px 0 !important; background: transparent !important; color:
-    var(--fill-secondary) !important; padding: 0 !important; margin: 0
-    !important; cursor: pointer !important; font-size: 15px !important;
-    line-height: 1 !important; } .gpt-combo-btn:hover:not(:disabled) { color:
-    var(--fill-primary) !important; background: var(--material-mix-quarternary)
-    !important; } .gpt-combo > input:disabled, .gpt-combo-btn:disabled { color:
-    var(--fill-tertiary) !important; cursor: default !important; }
-    .gpt-combo-btn svg { width: 14px; height: 14px; pointer-events: none; }
-    .gpt-card
-    input:not([type="range"]):not([type="checkbox"]):not([data-combo]):not(.secretKey):not(.gpt-num-input)
-    { appearance: none !important; box-sizing: border-box !important; height:
-    28px !important; min-height: 28px !important; padding: 0 9px !important;
-    border: var(--material-border) !important; border-radius: 5px !important;
-    background: var(--material-background) !important; color:
-    var(--fill-primary) !important; font: inherit !important; line-height: 26px
-    !important; box-shadow: none !important; } .gpt-card
-    input:not([type="range"]):not([type="checkbox"]):not([data-combo]):not(.secretKey):not(.gpt-num-input):focus
-    { outline: none !important; border-color: var(--accent-blue) !important;
-    box-shadow: 0 0 0 1px var(--accent-blue) !important; } .gpt-secret-field >
-    .secretKey { flex: 1 1 auto; box-sizing: border-box !important; width: 100%
-    !important; min-width: 0; height: 26px !important; min-height: 26px
-    !important; -moz-appearance: none !important; appearance: none !important;
-    border: none !important; border-radius: 0 !important; background:
-    transparent !important; color: var(--fill-primary) !important; font: inherit
-    !important; line-height: normal !important; padding: 0 5px !important;
-    box-shadow: none !important; outline: none !important; }
-    #gpt-chat-secret-key { padding-inline: 3px !important; }
-    .gpt-secret-field:focus-within { border-color: var(--accent-blue);
-    box-shadow: 0 0 0 1px var(--accent-blue); } .gpt-general-main
-    .gpt-tab-content label { flex-shrink: 0 !important; white-space: nowrap
-    !important; } .gpt-general-main .gpt-tab-content button:not(.gpt-combo-btn),
-    .gpt-general-main .gpt-tab-content html|button:not(.gpt-combo-btn),
-    .pro-tab-content button:not(.gpt-combo-btn), .pro-tab-content
-    html|button:not(.gpt-combo-btn), .gpt-general-actions button,
-    .gpt-general-actions html|button { appearance: none !important; box-sizing:
-    border-box !important; height: 28px !important; min-height: 28px !important;
-    max-height: 28px !important; padding: 0 10px !important; border:
-    var(--material-border) !important; border-radius: 5px !important;
-    background: var(--material-button) !important; color: var(--fill-primary)
-    !important; font: inherit !important; line-height: 26px !important; }
-    .gpt-general-main .gpt-tab-content button:not(.gpt-combo-btn):hover,
-    .gpt-general-main .gpt-tab-content html|button:not(.gpt-combo-btn):hover,
-    .pro-tab-content button:not(.gpt-combo-btn):hover, .pro-tab-content
-    html|button:not(.gpt-combo-btn):hover, .gpt-general-actions button:hover,
-    .gpt-general-actions html|button:hover { background:
-    var(--material-mix-quarternary) !important; } #gpt-advanced-settings-toggle,
-    #gpt-advanced-settings-toggle:focus, #gpt-advanced-settings-toggle:active {
-    appearance: none !important; -moz-appearance: none !important; border: 0
-    !important; background: transparent !important; box-shadow: none !important;
-    } #gpt-advanced-settings-toggle:hover { background:
-    var(--material-mix-quarternary) !important; }
-    #gpt-advanced-settings-toggle[aria-expanded="true"] { background:
-    var(--material-mix-quarternary) !important; border-bottom-left-radius: 0
-    !important; border-bottom-right-radius: 0 !important; } /* The
-    advanced-settings disclosure is a text row, not a filled form button. Its
-    specific override must win over the shared button treatment above, including
-    the hover state. */ .gpt-general-main .gpt-tab-content
-    .gpt-advanced-settings-toggle { background: transparent !important; border:
-    0 !important; box-shadow: none !important; } .gpt-general-main
-    .gpt-tab-content .gpt-advanced-settings-toggle:hover, .gpt-general-main
-    .gpt-tab-content .gpt-advanced-settings-toggle:focus { background:
-    var(--material-mix-quarternary) !important; } .gpt-general-main
-    .gpt-tab-content .gpt-advanced-settings-toggle:focus:not(:hover) {
-    background: transparent !important; } .obsidian-settings { display: grid;
-    gap: 8px; max-width: 42em; margin: 4px 0 0 2em; } .obsidian-setting-row {
-    display: grid; grid-template-columns: 90px minmax(0, 1fr) max-content; gap:
-    8px; align-items: center; min-width: 0; } .obsidian-setting-row > label {
-    margin: 0 !important; } .obsidian-setting-row > input { box-sizing:
-    border-box; width: 100% !important; min-width: 0; margin: 0 !important; }
-    .obsidian-setting-row--full-width > input { grid-column: 2 / -1; } /* The
-    detection button and the full-width field share the same grid edge. */
-    .obsidian-setting-row > html|button { justify-self: end; margin: 0
-    !important; } .obsidian-setting-row--command { grid-template-columns: 90px
-    max-content minmax(0, 1fr); } .obsidian-setting-row--command > button {
-    grid-column: 2; justify-self: start; margin: 0 !important; } /* XUL hbox gap
-    support varies between Zotero versions — use sibling margins. */ .gpt-row >
-    * + * { margin-inline-start: 8px; } .gpt-chat-storage-setting { display:
-    grid; grid-template-columns: max-content minmax(0, 1fr) max-content;
-    align-items: center; gap: 6px 8px; max-width: 48em; margin: 8px 0 0; }
-    .gpt-chat-storage-label { display: inline-flex; align-items: center; gap:
-    4px; min-width: 0; color: var(--fill-primary); white-space: nowrap; }
-    .gpt-chat-storage-info { margin: 0 !important; } .gpt-chat-storage-directory
-    { box-sizing: border-box; width: 100% !important; min-width: 0; height:
-    28px; margin: 0 !important; border: var(--material-border) !important;
-    border-radius: 5px !important; background: var(--material-background)
-    !important; color: var(--fill-primary) !important; text-overflow: ellipsis;
-    } .gpt-chat-storage-choose { display: inline-flex !important; align-items:
-    center !important; justify-content: center !important; align-self: center
-    !important; vertical-align: middle !important; gap: 6px; box-sizing:
-    border-box !important; height: 28px !important; min-height: 28px !important;
-    padding: 0 10px !important; margin: 0 !important; border:
-    var(--material-border) !important; border-radius: 5px !important;
-    background: var(--material-button) !important; color: var(--fill-primary)
-    !important; line-height: 1 !important; white-space: nowrap; }
-    .gpt-chat-storage-actions { display: inline-flex; align-items: center; gap:
-    6px; } .gpt-chat-storage-reset { display: inline-flex !important;
-    align-items: center !important; justify-content: center !important;
-    box-sizing: border-box !important; height: 28px !important; min-width: 28px
-    !important; gap: 6px; padding: 0 10px !important; margin: 0 !important;
-    border: var(--material-border) !important; border-radius: 5px !important;
-    background: var(--material-button) !important; color: var(--fill-primary)
-    !important; } .gpt-chat-storage-reset:hover { background:
-    var(--material-mix-quarternary) !important; }
-    .gpt-chat-storage-reset:disabled { color: var(--fill-tertiary) !important; }
-    .gpt-chat-storage-reset[hidden] { display: none !important; }
-    .gpt-chat-storage-reset > span { display: inline-flex; align-items: center;
-    justify-content: center; height: 16px; line-height: 16px; }
-    .gpt-chat-storage-reset svg { display: block; } .gpt-chat-storage-choose >
-    span { display: inline-flex; align-items: center; justify-content: center;
-    height: 16px; line-height: 16px; } .gpt-chat-storage-choose svg { display:
-    block; } .gpt-chat-storage-choose:hover { background:
-    var(--material-mix-quarternary) !important; }
-    .gpt-chat-storage-choose:disabled { color: var(--fill-tertiary) !important;
-    cursor: default; } .gpt-chat-storage-status { grid-column: 2 / 4; min-width:
-    0; color: var(--fill-secondary); font-size: 11px; line-height: 1.35; }
-    .gpt-chat-storage-status[data-state="success"] { color: var(--accent-green);
-    } .gpt-chat-storage-status[data-state="error"] { color: var(--accent-red); }
-    @media (max-width: 620px) { .gpt-chat-storage-setting {
-    grid-template-columns: minmax(0, 1fr) max-content; margin-inline-start: 0; }
-    .gpt-chat-storage-label { grid-column: 1 / 3; } .gpt-chat-storage-status {
-    grid-column: 1 / 3; } } .gpt-combo-list { display: none; position: absolute;
-    top: calc(100% + 6px); left: 0; box-sizing: border-box; width: 100%;
-    max-height: 260px; overflow-y: auto; overflow-x: hidden; background:
-    var(--material-background); color: var(--fill-primary); border:
-    var(--material-border); border-radius: 6px; /* Reader themes do not expose a
-    popup-shadow token. */ box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 5px;
-    z-index: 1000; font-size: 12px; opacity: 1; backdrop-filter: none; }
-    .gpt-combo-option { display: flex; justify-content: space-between;
-    align-items: center; gap: 8px; box-sizing: border-box; min-height: 28px;
-    min-width: 0; overflow: hidden; padding: 3px 7px; border-radius: 4px;
-    line-height: 18px; cursor: pointer; } .gpt-combo-option:hover,
-    .gpt-combo-option[data-active="true"] { background:
-    var(--material-mix-quarternary); } .gpt-combo-option[aria-selected="true"] {
-    color: var(--accent-blue); } .gpt-combo-option .opt-value { flex: 1 1 auto;
-    display: block; min-width: 0; max-width: 100%; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap; } .gpt-combo-option .opt-label
-    { flex: 0 0 auto; box-sizing: border-box; padding: 1px 6px; border-radius:
-    4px; background: var(--accent-blue10); color: var(--accent-blue); font-size:
-    10px; line-height: 16px; white-space: nowrap; } .gpt-combo-empty { padding:
-    8px; color: var(--fill-secondary); } .gpt-combo-status[data-loading="true"]
-    { animation: gptComboStatusPulse 1s ease-in-out infinite; } @keyframes
-    gptComboStatusPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } } /* ──
-    saved configuration sidebar ── */ .gpt-general-layout { display: grid;
-    grid-template-columns: var(--gpt-config-sidebar-width, 148px) 12px minmax(0,
-    1fr); grid-template-rows: auto auto; align-items: stretch; }
-    .gpt-general-main { grid-column: 3; grid-row: 1; min-width: 0; }
-    .gpt-config-sidebar { grid-column: 1; grid-row: 1 / span 2; display: flex;
-    flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0;
-    overflow: hidden; padding: 0; border: var(--material-border); border-radius:
-    8px; background: var(--material-toolbar); color: var(--fill-primary); }
-    .gpt-config-resizer { grid-column: 2; grid-row: 1 / span 2; position:
-    relative; min-width: 12px; cursor: col-resize; outline: none; touch-action:
-    none; } .gpt-config-resizer::after { content: ""; position: absolute; top:
-    8px; bottom: 8px; left: 5px; width: 1px; border-radius: 1px; background:
-    var(--fill-quarternary); opacity: 0; transition: background .12s, opacity
-    .12s, width .12s; } .gpt-config-resizer:hover::after,
-    .gpt-config-resizer:focus-visible::after,
-    .gpt-config-resizer[data-resizing="true"]::after { width: 2px; background:
-    var(--accent-blue); opacity: 1; } .gpt-config-list { flex: 1 1 0;
-    min-height: 0; overflow-x: hidden; overflow-y: auto; /* Keep row spacing
-    inside the scrollport so the scrollbar meets the sidebar edge. */ padding:
-    4px 6px; } .gpt-config-list[data-dragging="true"]::after { content: "";
-    display: block; height: 28px; flex: 0 0 28px; } .gpt-config-empty { padding:
-    8px 5px; color: var(--fill-secondary); font-size: 11px; } .gpt-config-item {
-    display: grid; grid-template-columns: minmax(0, 1fr); align-items: center;
-    position: relative; min-width: 0; border-radius: 4px; cursor: grab; }
-    .gpt-config-item[data-dragging="true"] { opacity: .55; cursor: grabbing; }
-    .gpt-config-item[data-drag-over="true"] { box-shadow: none; }
-    .gpt-config-item[data-drag-over="true"]::before { content: ""; position:
-    absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 0;
-    background: var(--accent-blue); pointer-events: none; }
-    .gpt-config-item[data-drag-over-end="true"]::after { content: ""; position:
-    absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0;
-    background: var(--accent-blue); pointer-events: none; }
-    .gpt-config-item:hover, .gpt-config-item:focus-within { background:
-    var(--fill-quarternary); } .gpt-config-item[data-active="true"],
-    .gpt-config-item[data-active="true"]:hover,
-    .gpt-config-item[data-active="true"]:focus-within { background:
-    var(--accent-blue); color: var(--accent-white); } .gpt-config-activate,
-    .gpt-config-menu, .gpt-config-new { appearance: none !important; border:
-    none !important; box-shadow: none !important; color: inherit !important;
-    font: inherit !important; cursor: pointer !important; } .gpt-config-activate
-    { display: flex !important; align-items: center !important; box-sizing:
-    border-box !important; gap: 5px !important; width: 100% !important;
-    min-width: 0 !important; height: 28px !important; min-height: 28px
-    !important; max-height: 28px !important; padding: 0 5px !important;
-    line-height: 26px !important; background: transparent !important;
-    text-align: left !important; } .gpt-config-check { display: inline-flex;
-    flex: 0 0 14px; width: 14px; height: 14px; visibility: hidden; color:
-    var(--accent-blue); } .gpt-config-item[data-active="true"] .gpt-config-check
-    { visibility: visible; color: var(--accent-white); }
-    .gpt-config-item[data-active="true"] .gpt-config-name { font-weight: 500; }
-    .gpt-config-item[data-active="true"] .gpt-config-menu { color:
-    var(--accent-white) !important; opacity: .85; }
-    .gpt-config-item[data-active="true"] .gpt-config-menu:hover { opacity: 1; }
-    .gpt-config-name { display: block; flex: 1 1 auto; min-width: 0; overflow:
-    hidden; text-overflow: ellipsis; white-space: nowrap; } .gpt-config-menu {
-    position: absolute; top: 2px; right: 4px; z-index: 1; display: inline-flex
-    !important; align-items: center !important; justify-content: center
-    !important; width: 24px !important; min-width: 24px !important; height: 24px
-    !important; min-height: 24px !important; max-height: 24px !important;
-    box-sizing: border-box !important; padding: 0 !important; line-height: 22px
-    !important; background: transparent !important; border-radius: 4px
-    !important; color: var(--fill-secondary) !important; visibility: hidden;
-    transition: background .12s, color .12s, opacity .12s; }
-    .gpt-config-item:hover .gpt-config-activate, .gpt-config-item:focus-within
-    .gpt-config-activate, .gpt-config-item[data-menu-open="true"]
-    .gpt-config-activate { padding-right: 33px !important; }
-    .gpt-config-item:hover .gpt-config-menu, .gpt-config-item:focus-within
-    .gpt-config-menu, .gpt-config-item[data-menu-open="true"] .gpt-config-menu {
-    visibility: visible; } .gpt-config-menu:hover,
-    .gpt-config-menu:focus-visible, .gpt-config-menu[aria-expanded="true"] {
-    background: var(--fill-quarternary) !important; color: var(--fill-primary)
-    !important; } .gpt-config-action-menu .menu-icon { -moz-context-properties:
-    fill, fill-opacity; fill: currentColor; fill-opacity: 1; }
-    .gpt-config-menu-delete:not([_moz-menuactive]) { color: var(--accent-red)
-    !important; } .gpt-config-new { display: flex !important; align-items:
-    center !important; justify-content: center !important; flex-wrap: nowrap
-    !important; gap: 5px !important; flex: 0 0 40px !important; width: auto
-    !important; box-sizing: border-box !important; height: 40px !important;
-    min-height: 40px !important; max-height: 40px !important; line-height: 38px
-    !important; /* 与 .gpt-tabs-nav 同高同背景，通栏顶格（侧栏 overflow:hidden
-    裁圆角） */ margin: 0 !important; padding: 0 6px !important; border: none
-    !important; border-radius: 0 !important; background:
-    var(--material-mix-quarternary) !important; color: var(--fill-secondary)
-    !important; font-size: 13px !important; white-space: nowrap !important;
-    overflow: hidden !important; transition: background .12s, color .12s
-    !important; } .gpt-config-new-label { display: block; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .gpt-config-new:hover { background: var(--accent-blue10) !important; color:
-    var(--accent-blue) !important; } .gpt-config-test-all { flex: 0 0 40px
-    !important; margin: 6px 0 0 !important; } .gpt-config-check svg,
-    .gpt-config-menu svg, .gpt-config-new svg { width: 14px; height: 14px;
-    pointer-events: none; }
+    @namespace html url("http://www.w3.org/1999/xhtml"); :root { color-scheme:
+    light dark; } .zs-pane { padding: 0 4px 12px; display: flex; flex-direction:
+    column; gap: 12px; min-width: 540px; max-width: 760px; font: 13px/1.45
+    system-ui, -apple-system, sans-serif; } .zs-card { padding: 14px 16px;
+    border: 1px solid var(--fill-quinary, rgba(0,0,0,.13)); border-radius: 8px;
+    background: var(--material-background, transparent); } .zs-card-title {
+    font-size: 14px; font-weight: 600; margin: 0 0 10px; } .zs-grid { display:
+    grid; grid-template-columns: minmax(130px, 0.36fr) minmax(220px, 1fr); gap:
+    9px 12px; align-items: center; } .zs-grid > label, .zs-grid > html|label {
+    color: var(--fill-secondary); } .zs-field { width: 100%; box-sizing:
+    border-box; min-height: 26px; border: 1px solid var(--fill-quinary,
+    rgba(0,0,0,.18)); border-radius: 5px; padding: 3px 7px; background:
+    var(--material-background, #fff); color: inherit; font: inherit; }
+    .zs-field[readonly] { opacity: .75; } .zs-wide { grid-column: 2 / -1; }
+    .zs-check { display: flex; gap: 7px; align-items: center; min-height: 26px;
+    } .zs-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+    } .zs-button { min-height: 26px; padding: 2px 10px; border: 1px solid
+    var(--fill-quinary, rgba(0,0,0,.2)); border-radius: 5px; background:
+    var(--material-button, #f5f5f5); color: inherit; font: inherit; cursor:
+    pointer; } .zs-button:hover { background: var(--fill-quinary, #eee); }
+    .zs-status { margin-top: 7px; min-height: 17px; color:
+    var(--fill-secondary); font-size: 11.5px; white-space: pre-wrap; }
+    .zs-prompt-list { width: 100%; min-height: 142px; border: 1px solid
+    var(--fill-quinary, rgba(0,0,0,.18)); border-radius: 5px; background:
+    var(--material-background, #fff); color: inherit; font: inherit; }
+    .zs-prompt-list option { padding: 4px 6px; } .zs-hint { color:
+    var(--fill-secondary); font-size: 11.5px; margin: 3px 0 8px; }
   </html:style>
 
-  <!-- ════════════ General ════════════ -->
-  <groupbox>
-    <h1>General</h1>
-    <html:div class="gpt-general-layout">
-      <html:aside class="gpt-config-sidebar" aria-label="Saved configurations">
-        <html:button class="gpt-config-new" id="save-setting" type="button">
-          <html:span
-            class="gpt-config-new-label"
-            data-pref-l10n="pref-save-current-config"
-            >保存当前配置</html:span
-          >
-        </html:button>
-        <html:div class="gpt-config-list" id="saved-settings-list"></html:div>
-        <html:button
-          class="gpt-config-new gpt-config-test-all"
-          id="test-all-connectivity"
-          type="button"
+  <html:div class="zs-pane">
+    <html:div class="zs-card">
+      <html:h2 class="zs-card-title" data-l10n-id="pref-api-title">API</html:h2>
+      <html:div class="zs-grid">
+        <html:label for="zs-api-endpoint" data-l10n-id="pref-api-endpoint"
+          >API endpoint</html:label
         >
-          测试全部配置
-        </html:button>
-      </html:aside>
+        <html:input
+          id="zs-api-endpoint"
+          class="zs-field"
+          type="text"
+          data-pref="zoteroscribe.api"
+          spellcheck="false"
+        />
+        <html:label for="zs-api-url-mode" data-l10n-id="pref-url-mode"
+          >URL mode</html:label
+        >
+        <html:div class="zs-field zs-check">
+          <html:select
+            id="zs-api-url-mode"
+            class="zs-field"
+            data-pref="zoteroscribe.api.urlMode"
+          >
+            <html:option value="full" data-l10n-id="pref-url-full"
+              >Full URL</html:option
+            >
+            <html:option value="base" data-l10n-id="pref-url-base"
+              >Base URL</html:option
+            >
+          </html:select>
+        </html:div>
+        <html:label for="zs-api-key" data-l10n-id="pref-api-key"
+          >API key</html:label
+        >
+        <html:input
+          id="zs-api-key"
+          class="zs-field"
+          type="password"
+          data-pref="zoteroscribe.secretKey"
+          spellcheck="false"
+        />
+        <html:label for="zs-model" data-l10n-id="pref-model">Model</html:label>
+        <html:div class="zs-wide">
+          <html:input
+            id="zs-model"
+            class="zs-field"
+            type="text"
+            list="zs-model-presets"
+            data-pref="zoteroscribe.model"
+            spellcheck="false"
+          />
+          <html:datalist id="zs-model-presets">
+            <html:option value="gpt-4o-mini"></html:option>
+            <html:option value="gpt-4o"></html:option>
+            <html:option value="gpt-4.1-mini"></html:option>
+            <html:option value="deepseek-chat"></html:option>
+            <html:option value="deepseek-reasoner"></html:option>
+            <html:option value="qwen-plus"></html:option>
+          </html:datalist>
+        </html:div>
+      </html:div>
+      <html:div class="zs-actions">
+        <html:button
+          id="zs-test-connection"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-test"
+          >Test connection</html:button
+        >
+      </html:div>
       <html:div
-        class="gpt-config-resizer"
-        id="gpt-config-resizer"
-        role="separator"
-        aria-label="Resize saved configurations"
-        aria-orientation="vertical"
-        aria-valuemin="124"
-        tabindex="0"
+        id="zs-connection-status"
+        class="zs-status"
+        aria-live="polite"
       ></html:div>
+    </html:div>
 
-      <html:div class="gpt-general-main">
-        <html:div class="gpt-card gpt-tab-card">
-          <!-- Tab nav -->
-          <html:div class="gpt-tabs-wrapper">
-            <html:div
-              class="gpt-tabs-nav"
-              data-pref-key="extensions.zotero.zoterogpt.prefs.activeTab.general"
+    <html:div class="zs-card">
+      <html:h2 class="zs-card-title" data-l10n-id="pref-sampling-title"
+        >Generation</html:h2
+      >
+      <html:div class="zs-grid">
+        <html:label for="zs-temperature" data-l10n-id="pref-temperature"
+          >Temperature</html:label
+        >
+        <html:input
+          id="zs-temperature"
+          class="zs-field"
+          type="number"
+          min="0"
+          max="2"
+          step="0.1"
+          data-pref="zoteroscribe.temperature"
+        />
+        <html:label for="zs-max-tokens" data-l10n-id="pref-max-tokens"
+          >Max output tokens</html:label
+        >
+        <html:input
+          id="zs-max-tokens"
+          class="zs-field"
+          type="number"
+          min="0"
+          step="1"
+          data-pref="zoteroscribe.maxTokens"
+        />
+        <html:label for="zs-reasoning" data-l10n-id="pref-reasoning"
+          >Reasoning effort</html:label
+        >
+        <html:select
+          id="zs-reasoning"
+          class="zs-field"
+          data-pref="zoteroscribe.reasoningEffort"
+        >
+          <html:option value="low" data-l10n-id="pref-reasoning-low"
+            >Low</html:option
+          >
+          <html:option value="medium" data-l10n-id="pref-reasoning-medium"
+            >Medium</html:option
+          >
+          <html:option value="high" data-l10n-id="pref-reasoning-high"
+            >High</html:option
+          >
+        </html:select>
+        <html:div class="zs-field zs-check">
+          <html:input
+            id="zs-include-temp"
+            type="checkbox"
+            data-pref="zoteroscribe.headers.temperature"
+          />
+          <html:label
+            for="zs-include-temp"
+            data-l10n-id="pref-include-temperature"
+            >Send temperature</html:label
+          >
+        </html:div>
+        <html:div class="zs-field zs-check">
+          <html:input
+            id="zs-include-tokens"
+            type="checkbox"
+            data-pref="zoteroscribe.headers.maxTokens"
+          />
+          <html:label
+            for="zs-include-tokens"
+            data-l10n-id="pref-include-max-tokens"
+            >Send max tokens</html:label
+          >
+        </html:div>
+        <html:div class="zs-field zs-check">
+          <html:input
+            id="zs-include-reasoning"
+            type="checkbox"
+            data-pref="zoteroscribe.headers.reasoningEffort"
+          />
+          <html:label
+            for="zs-include-reasoning"
+            data-l10n-id="pref-include-reasoning"
+            >Send reasoning effort</html:label
+          >
+        </html:div>
+      </html:div>
+      <html:label
+        class="zs-hint"
+        for="zs-extra-params"
+        data-l10n-id="pref-extra-params"
+        >Extra JSON parameters</html:label
+      >
+      <html:textarea
+        id="zs-extra-params"
+        class="zs-field"
+        rows="3"
+        data-pref="zoteroscribe.extraParams"
+        spellcheck="false"
+      />
+    </html:div>
+
+    <html:div class="zs-card">
+      <html:h2 class="zs-card-title" data-l10n-id="pref-agent-title"
+        >Agent</html:h2
+      >
+      <html:div class="zs-grid">
+        <html:label for="zs-permission" data-l10n-id="pref-permission"
+          >Write permission</html:label
+        >
+        <html:select
+          id="zs-permission"
+          class="zs-field"
+          data-pref="zoteroscribe.agent.permissionMode"
+        >
+          <html:option
+            value="confirm-writes"
+            data-l10n-id="pref-permission-confirm"
+            >Ask before writes</html:option
+          >
+          <html:option value="auto-approve" data-l10n-id="pref-permission-auto"
+            >Auto-approve writes</html:option
+          >
+          <html:option
+            value="read-only"
+            data-l10n-id="pref-permission-read-only"
+            >Read only</html:option
+          >
+        </html:select>
+        <html:label for="zs-history-limit" data-l10n-id="pref-history-limit"
+          >History messages</html:label
+        >
+        <html:input
+          id="zs-history-limit"
+          class="zs-field"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          data-pref="zoteroscribe.agent.historyLimit"
+        />
+      </html:div>
+    </html:div>
+
+    <html:div class="zs-card">
+      <html:h2 class="zs-card-title" data-l10n-id="pref-chat-title"
+        >Chat</html:h2
+      >
+      <html:div class="zs-grid">
+        <html:label for="zs-chat-limit" data-l10n-id="pref-chat-limit"
+          >Recent messages</html:label
+        >
+        <html:input
+          id="zs-chat-limit"
+          class="zs-field"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          data-pref="zoteroscribe.chatNumber"
+        />
+        <html:div class="zs-field zs-check">
+          <html:input
+            id="zs-chat-limit-enabled"
+            type="checkbox"
+            data-pref="zoteroscribe.chatNumber.enabled"
+          />
+          <html:label
+            for="zs-chat-limit-enabled"
+            data-l10n-id="pref-chat-limit-enabled"
+            >Limit sent history</html:label
+          >
+        </html:div>
+        <html:label for="zs-storage" data-l10n-id="pref-storage"
+          >History directory</html:label
+        >
+        <html:div class="zs-wide">
+          <html:input
+            id="zs-storage"
+            class="zs-field"
+            type="text"
+            data-pref="zoteroscribe.storage.directory"
+            spellcheck="false"
+          />
+          <html:div class="zs-actions">
+            <html:button
+              id="zs-storage-reset"
+              class="zs-button"
+              type="button"
+              data-l10n-id="pref-storage-reset"
+              >Use Zotero data directory</html:button
             >
-              <html:button
-                class="gpt-tab-btn"
-                data-active="true"
-                data-target="gpt-tab-chat"
-                data-pref-l10n="pref-tab-chat-model"
-                >对话模型</html:button
-              >
-              <html:button
-                class="gpt-tab-btn"
-                data-target="gpt-tab-embeddings"
-                data-pref-l10n="pref-tab-embedding-model"
-                >向量模型</html:button
-              >
-              <html:button
-                class="gpt-tab-btn"
-                data-target="gpt-tab-other-params"
-                data-pref-l10n="pref-tab-other-parameters"
-                >其它</html:button
-              >
-              <html:div class="gpt-tab-indicator"></html:div>
-            </html:div>
-            <html:button class="gpt-tab-arrow gpt-tab-prev"
-              >&#x2039;</html:button
-            >
-            <html:button class="gpt-tab-arrow gpt-tab-next"
-              >&#x203a;</html:button
-            >
-          </html:div>
-
-          <!-- Tab panels -->
-          <html:div class="gpt-card-pad">
-            <!-- ── Tab: 对话模型 ── -->
-            <html:div
-              class="gpt-tab-content"
-              id="gpt-tab-chat"
-              style="display: block"
-            >
-              <html:div class="gpt-api-endpoint-block">
-                <html:label
-                  class="gpt-row-label"
-                  id="gpt-api-url-label"
-                  for="gpt-api-input"
-                  >Full URL</html:label
-                >
-                <html:input
-                  type="text"
-                  preference="extensions.zotero.zoterogpt.api"
-                  id="gpt-api-input"
-                  data-combo="gpt-api-presets"
-                  data-protocol-target="gpt-api-protocol"
-                  data-url-mode-target="gpt-api-full-url"
-                  aria-label="Full API URL"
-                >
-                </html:input>
-                <html:label
-                  class="gpt-full-url-toggle"
-                  for="gpt-api-full-url"
-                  data-checked="false"
-                >
-                  <html:input
-                    type="checkbox"
-                    id="gpt-api-full-url"
-                    data-pref="zoterogpt.api.urlMode"
-                    role="switch"
-                    aria-label="Use complete API URL"
-                    aria-checked="false"
-                  ></html:input>
-                  <html:span
-                    class="gpt-full-url-track"
-                    aria-hidden="true"
-                  ></html:span>
-                  <html:span>Full URL</html:span>
-                </html:label>
-                <html:div class="gpt-api-endpoint-preview" hidden="hidden">
-                  <html:span class="gpt-api-endpoint-label">Full URL</html:span>
-                  <html:span
-                    class="gpt-api-final-url"
-                    id="gpt-api-final-url"
-                  ></html:span>
-                </html:div>
-              </html:div>
-              <html:datalist id="gpt-api-presets">
-                <html:option
-                  value="https://api.openai.com/v1/responses"
-                  label="OpenAI Responses"
-                  data-api-protocol="openai-responses"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.openai.com"
-                  label="OpenAI Responses Base"
-                  data-api-protocol="openai-responses"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.openai.com"
-                  label="OpenAI Chat Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.openai.com/v1/chat/completions"
-                  label="OpenAI Chat"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://opencode.ai/zen/go"
-                  label="OpenCode Go"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.anthropic.com/v1/messages"
-                  label="Anthropic"
-                  data-api-protocol="anthropic-messages"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.anthropic.com"
-                  label="Anthropic Base"
-                  data-api-protocol="anthropic-messages"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.deepseek.com/chat/completions"
-                  label="DeepSeek"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.xiaomimimo.com"
-                  label="Mimo Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.xiaomimimo.com/v1/chat/completions"
-                  label="Mimo"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://token-plan-cn.xiaomimimo.com/v1"
-                  label="Mimo Token Plan Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://token-plan-cn.xiaomimimo.com/v1/chat/completions"
-                  label="Mimo Token Plan"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.moonshot.cn"
-                  label="Kimi Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.moonshot.cn/v1/chat/completions"
-                  label="Kimi"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://dashscope.aliyuncs.com/compatible-mode"
-                  label="Qwen Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
-                  label="Qwen"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://open.bigmodel.cn/api/paas/v4/chat/completions"
-                  label="GLM"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://ark.cn-beijing.volces.com/api/v3/chat/completions"
-                  label="Doubao"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.minimaxi.com"
-                  label="MiniMax Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.minimaxi.com/v1/chat/completions"
-                  label="MiniMax"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.minimax.io"
-                  label="MiniMax Global Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.minimax.io/v1/chat/completions"
-                  label="MiniMax Global"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.hunyuan.cloud.tencent.com"
-                  label="Hunyuan Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.hunyuan.cloud.tencent.com/v1/chat/completions"
-                  label="Hunyuan"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://qianfan.baidubce.com/v2/chat/completions"
-                  label="Qianfan"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.baichuan-ai.com"
-                  label="Baichuan Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.baichuan-ai.com/v1/chat/completions"
-                  label="Baichuan"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.stepfun.com"
-                  label="StepFun Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.stepfun.com/v1/chat/completions"
-                  label="StepFun"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.longcat.chat/openai"
-                  label="LongCat Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.longcat.chat/openai/v1/chat/completions"
-                  label="LongCat"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.siliconflow.cn"
-                  label="SiliconFlow Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.siliconflow.cn/v1/chat/completions"
-                  label="SiliconFlow"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api-inference.modelscope.cn"
-                  label="ModelScope Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api-inference.modelscope.cn/v1/chat/completions"
-                  label="ModelScope"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.qnaigc.com"
-                  label="Qiniu Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.qnaigc.com/v1/chat/completions"
-                  label="Qiniu"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-                  label="Gemini"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://openrouter.ai/api"
-                  label="OpenRouter Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://openrouter.ai/api/v1/chat/completions"
-                  label="OpenRouter"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.x.ai"
-                  label="xAI Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.x.ai/v1/chat/completions"
-                  label="xAI"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.groq.com/openai"
-                  label="Groq Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.groq.com/openai/v1/chat/completions"
-                  label="Groq"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.mistral.ai"
-                  label="Mistral Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.mistral.ai/v1/chat/completions"
-                  label="Mistral"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.cerebras.ai"
-                  label="Cerebras Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.cerebras.ai/v1/chat/completions"
-                  label="Cerebras"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.perplexity.ai/chat/completions"
-                  label="Perplexity"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.together.ai"
-                  label="Together AI Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.together.ai/v1/chat/completions"
-                  label="Together AI"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.fireworks.ai/inference"
-                  label="Fireworks AI Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.fireworks.ai/inference/v1/chat/completions"
-                  label="Fireworks AI"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://router.huggingface.co"
-                  label="Hugging Face Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://router.huggingface.co/v1/chat/completions"
-                  label="Hugging Face"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-                <html:option
-                  value="https://api.poe.com"
-                  label="Poe Base"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="base"
-                ></html:option>
-                <html:option
-                  value="https://api.poe.com/v1/chat/completions"
-                  label="Poe"
-                  data-api-protocol="openai-chat"
-                  data-url-mode="full"
-                ></html:option>
-              </html:datalist>
-              <html:div class="gpt-row">
-                <label class="gpt-row-label">API Key</label>
-                <html:div class="gpt-secret-field">
-                  <html:input
-                    id="gpt-chat-secret-key"
-                    class="secretKey"
-                    type="password"
-                    autocomplete="off"
-                    spellcheck="false"
-                    preference="extensions.zotero.zoterogpt.secretKey"
-                  >
-                  </html:input>
-                </html:div>
-                <button id="api-store" label="API Store"></button>
-              </html:div>
-              <html:div class="gpt-row">
-                <label class="gpt-row-label">Model</label>
-                <html:input
-                  type="text"
-                  preference="extensions.zotero.zoterogpt.model"
-                  data-combo="gpt-model-presets"
-                  id="gpt-model-input"
-                >
-                </html:input>
-                <html:datalist id="gpt-model-presets">
-                  <html:option value="gpt-5" label="openai"></html:option>
-                  <html:option value="gpt-5.2" label="openai"></html:option>
-                  <html:option
-                    value="deepseek-v4-flash"
-                    label="deepseek"
-                  ></html:option>
-                  <html:option
-                    value="deepseek-v4-pro"
-                    label="deepseek"
-                  ></html:option>
-                  <html:option
-                    value="deepseek-ai/DeepSeek-V3"
-                    label="siliconflow"
-                  ></html:option>
-                  <html:option
-                    value="deepseek-ai/DeepSeek-R1"
-                    label="siliconflow"
-                  ></html:option>
-                  <html:option
-                    value="gemini-2.5-flash"
-                    label="gemini"
-                  ></html:option>
-                  <html:option
-                    value="gemini-3-pro-preview"
-                    label="gemini"
-                  ></html:option>
-                  <html:option
-                    value="MiniMax-M2.7"
-                    label="minmax"
-                  ></html:option>
-                  <html:option value="mimo-v2.5" label="mimo"></html:option>
-                  <html:option value="mimo-v2.5-pro" label="mimo"></html:option>
-                  <html:option
-                    value="mimo-v2.6-flash"
-                    label="mimo"
-                  ></html:option>
-                  <html:option value="mimo-v2.6-pro" label="mimo"></html:option>
-                  <html:option
-                    value="claude-opus-4-6"
-                    label="anthropic"
-                  ></html:option>
-                  <html:option
-                    value="claude-sonnet-4-6"
-                    label="anthropic"
-                  ></html:option>
-                  <html:option
-                    value="claude-haiku-4-5"
-                    label="anthropic"
-                  ></html:option>
-                </html:datalist>
-              </html:div>
-
-              <html:div class="gpt-tab-divider"></html:div>
-
-              <html:div class="gpt-row gpt-parameter-row">
-                <html:div class="gpt-row-label gpt-row-check">
-                  <checkbox
-                    native="true"
-                    label="Temperature"
-                    preference="extensions.zotero.zoterogpt.headers.temperature"
-                  />
-                </html:div>
-                <html:input
-                  type="range"
-                  min="0"
-                  max="1.5"
-                  step="0.1"
-                  preference="extensions.zotero.zoterogpt.temperature"
-                >
-                </html:input>
-                <html:span class="gpt-slider-value"
-                  ><label
-                    preference="extensions.zotero.zoterogpt.temperature"
-                  ></label
-                ></html:span>
-              </html:div>
-              <html:div class="gpt-row gpt-parameter-row">
-                <html:div class="gpt-row-label gpt-row-check">
-                  <checkbox
-                    native="true"
-                    label="Max Tokens"
-                    preference="extensions.zotero.zoterogpt.headers.maxTokens"
-                  />
-                </html:div>
-                <html:input
-                  type="range"
-                  min="1024"
-                  max="32786"
-                  step="1024"
-                  preference="extensions.zotero.zoterogpt.maxTokens"
-                >
-                </html:input>
-                <html:input
-                  class="gpt-num-input"
-                  type="text"
-                  preference="extensions.zotero.zoterogpt.maxTokens"
-                >
-                </html:input>
-              </html:div>
-              <html:div
-                class="gpt-row gpt-parameter-row gpt-reasoning-row"
-                id="gpt-reasoning-effort-row"
-              >
-                <html:div class="gpt-row-label gpt-row-check">
-                  <checkbox
-                    native="true"
-                    id="gpt-reasoning-effort-enabled"
-                    label="Reasoning Effort"
-                    preference="extensions.zotero.zoterogpt.headers.reasoningEffort"
-                    tooltiptext="Send an explicit reasoning effort with chat requests"
-                  />
-                </html:div>
-                <html:div class="gpt-effort-control">
-                  <html:input
-                    type="range"
-                    id="gpt-reasoning-effort"
-                    min="0"
-                    max="5"
-                    step="1"
-                    data-pref="extensions.zotero.zoterogpt.reasoningEffort"
-                    aria-label="Reasoning Effort"
-                  >
-                  </html:input>
-                </html:div>
-                <html:span
-                  class="gpt-slider-value gpt-effort-value"
-                  id="gpt-reasoning-effort-value"
-                  >medium</html:span
-                >
-              </html:div>
-
-              <html:div
-                class="gpt-advanced-settings"
-                id="gpt-advanced-settings"
-              >
-                <html:button
-                  class="gpt-advanced-settings-toggle"
-                  id="gpt-advanced-settings-toggle"
-                  type="button"
-                  aria-expanded="false"
-                  aria-controls="gpt-advanced-settings-content"
-                >
-                  <html:span
-                    class="gpt-advanced-settings-chevron"
-                    aria-hidden="true"
-                  ></html:span>
-                  <html:span>高级设置</html:span>
-                </html:button>
-                <html:div
-                  class="gpt-advanced-settings-content"
-                  id="gpt-advanced-settings-content"
-                  hidden="true"
-                >
-                  <html:div class="gpt-row gpt-api-protocol-row">
-                    <html:label class="gpt-row-label" for="gpt-api-protocol"
-                      >Protocol</html:label
-                    >
-                    <html:input
-                      id="gpt-api-protocol"
-                      type="text"
-                      readonly="true"
-                      data-combo="gpt-api-protocol-presets"
-                      data-combo-value="openai-chat"
-                      data-pref="zoterogpt.api.protocol"
-                      aria-label="API protocol"
-                      aria-describedby="gpt-api-protocol-hint"
-                    />
-                    <html:datalist id="gpt-api-protocol-presets">
-                      <html:option
-                        value="openai-chat"
-                        label="OpenAI Chat Completions"
-                      ></html:option>
-                      <html:option
-                        value="openai-responses"
-                        label="OpenAI Responses"
-                      ></html:option>
-                      <html:option
-                        value="anthropic-messages"
-                        label="Anthropic Messages"
-                      ></html:option>
-                    </html:datalist>
-                    <label
-                      class="gpt-info"
-                      value="!"
-                      tabindex="0"
-                      role="note"
-                      data-pref-tooltip-l10n="pref-api-protocol-tooltip"
-                      tooltiptext="Selects the API request and response format for this configuration. It must match a protocol supported by the provider."
-                      data-pref-aria-l10n="pref-api-protocol-tooltip"
-                      aria-label="About API protocol"
-                    ></label>
-                  </html:div>
-                  <html:div
-                    id="gpt-api-protocol-hint"
-                    class="gpt-api-protocol-hint"
-                    hidden="true"
-                  ></html:div>
-                  <html:div class="gpt-row">
-                    <html:label class="gpt-row-label" for="edit-system-prompt"
-                      >System Prompt</html:label
-                    >
-                    <html:button
-                      class="gpt-edit-button"
-                      id="edit-system-prompt"
-                      aria-label="Edit System Prompt"
-                      >Edit</html:button
-                    >
-                    <label
-                      class="gpt-info"
-                      value="!"
-                      tabindex="0"
-                      role="note"
-                      data-pref-tooltip-l10n="pref-system-prompt-tooltip"
-                      tooltiptext="A custom system prompt sent with every conversation as a system-role message."
-                      data-pref-aria-l10n="pref-system-prompt-tooltip"
-                      aria-label="About System Prompt"
-                    ></label>
-                  </html:div>
-                  <html:div class="gpt-row">
-                    <html:label class="gpt-row-label" for="edit-extra-params"
-                      >Extra Params</html:label
-                    >
-                    <html:button
-                      class="gpt-edit-button"
-                      id="edit-extra-params"
-                      aria-label="Edit Extra Params"
-                      >Edit</html:button
-                    >
-                    <label
-                      class="gpt-info"
-                      value="!"
-                      tabindex="0"
-                      role="note"
-                      data-pref-tooltip-l10n="pref-extra-params-tooltip"
-                      tooltiptext="Additional JSON request parameters merged into every request body. Some models use these parameters to enable features such as reasoning."
-                      data-pref-aria-l10n="pref-extra-params-tooltip"
-                      aria-label="About Extra Params"
-                    ></label>
-                  </html:div>
-                </html:div>
-              </html:div>
-            </html:div>
-
-            <!-- ── Tab: 向量模型 ── -->
-            <html:div
-              class="gpt-tab-content"
-              id="gpt-tab-embeddings"
-              hidden="true"
-              style="display: none"
-            >
-              <html:div id="embeddings-settings">
-                <html:div class="gpt-row">
-                  <label class="gpt-row-label">API</label>
-                  <html:input
-                    id="gpt-embed-api-input"
-                    type="text"
-                    preference="extensions.zotero.zoterogpt.embeddings.api"
-                    data-combo="gpt-embed-api-presets"
-                  >
-                  </html:input>
-                  <html:datalist id="gpt-embed-api-presets">
-                    <html:option
-                      value="https://api.openai.com/v1/embeddings"
-                      label="openai"
-                    ></html:option>
-                    <html:option
-                      value="https://api.siliconflow.cn/v1/embeddings"
-                      label="siliconflow"
-                    ></html:option>
-                    <html:option
-                      value="https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings"
-                      label="tongyi"
-                    ></html:option>
-                    <html:option
-                      value="https://open.bigmodel.cn/api/paas/v4/embeddings"
-                      label="bigmodel"
-                    ></html:option>
-                    <html:option
-                      value="https://ark.cn-beijing.volces.com/api/v3/embeddings"
-                      label="volcengine"
-                    ></html:option>
-                    <html:option
-                      value="https://api.minimaxi.com/v1/embeddings"
-                      label="minmax"
-                    ></html:option>
-                    <html:option
-                      value="https://generativelanguage.googleapis.com/v1beta"
-                      label="gemini"
-                    ></html:option>
-                  </html:datalist>
-                </html:div>
-                <html:div class="gpt-row">
-                  <label class="gpt-row-label">API Key</label>
-                  <html:div class="gpt-secret-field">
-                    <html:input
-                      id="gpt-embedding-secret-key"
-                      class="secretKey"
-                      type="password"
-                      autocomplete="off"
-                      spellcheck="false"
-                      preference="extensions.zotero.zoterogpt.embeddings.secretKey"
-                    >
-                    </html:input>
-                  </html:div>
-                </html:div>
-              </html:div>
-              <html:div class="gpt-row">
-                <label class="gpt-row-label">Model</label>
-                <html:input
-                  id="gpt-embed-model-input"
-                  type="text"
-                  preference="extensions.zotero.zoterogpt.embeddings.model"
-                  data-combo="gpt-embed-model-presets"
-                >
-                </html:input>
-                <html:datalist id="gpt-embed-model-presets">
-                  <html:option
-                    value="text-embedding-ada-002"
-                    label="openai"
-                  ></html:option>
-                  <html:option
-                    value="text-embedding-3-small"
-                    label="openai"
-                  ></html:option>
-                  <html:option
-                    value="text-embedding-3-large"
-                    label="openai"
-                  ></html:option>
-                  <html:option value="embo-01" label="minmax"></html:option>
-                  <html:option
-                    value="embedding-3"
-                    label="bigmodel"
-                  ></html:option>
-                  <html:option
-                    value="BAAI/bge-m3"
-                    label="siliconflow"
-                  ></html:option>
-                  <html:option
-                    value="text-embedding-004"
-                    label="gemini"
-                  ></html:option>
-                  <html:option
-                    value="embedding-001"
-                    label="gemini"
-                  ></html:option>
-                  <html:option
-                    value="doubao-embedding-text-240515"
-                    label="volcengine"
-                  ></html:option>
-                </html:datalist>
-              </html:div>
-
-              <html:div class="gpt-tab-divider"></html:div>
-
-              <html:div class="gpt-row">
-                <label class="gpt-row-label">Batch Size</label>
-                <html:input
-                  type="range"
-                  min="5"
-                  max="100"
-                  step="5"
-                  preference="extensions.zotero.zoterogpt.embeddings.batchSize"
-                >
-                </html:input>
-                <html:span class="gpt-slider-value"
-                  ><label
-                    preference="extensions.zotero.zoterogpt.embeddings.batchSize"
-                  ></label
-                ></html:span>
-              </html:div>
-            </html:div>
-
-            <!-- ── Tab: 其它 ── -->
-            <html:div
-              class="gpt-tab-content"
-              id="gpt-tab-other-params"
-              hidden="true"
-              style="display: none"
-            >
-              <html:div class="gpt-row gpt-row-slim">
-                <label class="gpt-row-label">Related Number</label>
-                <html:input
-                  type="range"
-                  min="5"
-                  max="30"
-                  step="1"
-                  preference="extensions.zotero.zoterogpt.relatedNumber"
-                >
-                </html:input>
-                <html:span class="gpt-slider-value"
-                  ><label
-                    preference="extensions.zotero.zoterogpt.relatedNumber"
-                  ></label
-                ></html:span>
-                <label
-                  class="gpt-info"
-                  value="!"
-                  data-pref-tooltip-l10n="pref-related-number-tooltip"
-                  tooltiptext="使用 AskPDF 时，会从文献中检索最相关的 N 个内容片段作为上下文。值越大，上下文越完整，但消耗的 token 越多"
-                ></label>
-              </html:div>
-              <html:div class="gpt-row gpt-row-slim">
-                <html:div class="gpt-row-label gpt-row-check">
-                  <checkbox
-                    native="true"
-                    label="Chat Number"
-                    preference="extensions.zotero.zoterogpt.chatNumber.enabled"
-                  />
-                </html:div>
-                <html:input
-                  type="range"
-                  min="1"
-                  max="99"
-                  step="1"
-                  preference="extensions.zotero.zoterogpt.chatNumber"
-                >
-                </html:input>
-                <html:input
-                  class="gpt-num-input"
-                  type="text"
-                  preference="extensions.zotero.zoterogpt.chatNumber"
-                >
-                </html:input>
-                <label
-                  class="gpt-info"
-                  value="!"
-                  data-pref-tooltip-l10n="pref-chat-number-tooltip"
-                  tooltiptext="When enabled, only the most recent N messages are sent as conversation context. When disabled, history is never truncated."
-                ></label>
-              </html:div>
-              <html:hr class="gpt-settings-divider" />
-              <html:div class="gpt-row gpt-row-slim gpt-prompt-cache-row">
-                <html:div class="gpt-row-label gpt-row-check">
-                  <checkbox
-                    native="true"
-                    label="Show Prompt Cache Countdown"
-                    data-pref-label-l10n="pref-prompt-cache-countdown"
-                    preference="extensions.zotero.zoterogpt.promptCacheCountdown"
-                  />
-                  <label
-                    class="gpt-info"
-                    value="!"
-                    tabindex="0"
-                    role="note"
-                    tooltiptext="About Prompt Cache Countdown"
-                    data-pref-tooltip-l10n="pref-prompt-cache-countdown-tooltip"
-                    data-pref-aria-l10n="pref-prompt-cache-countdown-info-label"
-                    aria-label="About Prompt Cache Countdown"
-                  ></label>
-                </html:div>
-              </html:div>
-              <html:hr class="gpt-settings-divider" />
-              <html:div class="gpt-row gpt-row-slim">
-                <html:label
-                  class="gpt-row-label"
-                  for="gpt-rag-strategy"
-                  data-pref-l10n="pref-rag-strategy"
-                  >RAG Strategy</html:label
-                >
-                <html:div
-                  class="gpt-setting-select"
-                  id="gpt-rag-strategy-select"
-                >
-                  <html:select
-                    id="gpt-rag-strategy"
-                    preference="extensions.zotero.zoterogpt.rag.strategy"
-                  >
-                    <html:option value="normal" data-pref-l10n="pref-rag-normal"
-                      >Normal</html:option
-                    >
-                    <html:option value="hybrid" data-pref-l10n="pref-rag-hybrid"
-                      >Hybrid retrieval</html:option
-                    >
-                  </html:select>
-                </html:div>
-                <label
-                  class="gpt-info"
-                  value="!"
-                  data-pref-tooltip-l10n="pref-rag-description"
-                  tooltiptext="Hybrid retrieval combines semantic and keyword search, then uses the current chat model to check evidence and search again when needed. Additional chat tokens may be used."
-                ></label>
-              </html:div>
-              <html:hr class="gpt-settings-divider" />
-              <checkbox
-                native="true"
-                label="Copy to clipboard to preserve reasoning content"
-                data-pref-label-l10n="pref-preserve-reasoning-clipboard"
-                preference="extensions.zotero.zoterogpt.clipboard.preserveReasoning"
-              />
-              <checkbox
-                native="true"
-                label="Save as note to preserve reasoning content"
-                data-pref-label-l10n="pref-preserve-reasoning-note"
-                preference="extensions.zotero.zoterogpt.note.preserveReasoning"
-              />
-              <html:hr class="gpt-settings-divider" />
-              <html:div class="gpt-chat-storage-setting">
-                <html:div class="gpt-chat-storage-label">
-                  <html:label
-                    for="gpt-chat-storage-directory"
-                    data-pref-l10n="pref-chat-storage-label"
-                    >Chat Storage Directory</html:label
-                  >
-                  <label
-                    id="gpt-chat-storage-info"
-                    class="gpt-chat-storage-info gpt-info"
-                    value="!"
-                    tabindex="0"
-                    role="note"
-                    data-pref-tooltip-l10n="pref-chat-storage-description"
-                    tooltiptext="Stores chat history only. Parsed content, vector indexes, task state, and browser extension files remain in the default Zotero GPT data directory."
-                    data-pref-aria-l10n="pref-chat-storage-info-label"
-                    aria-label="About chat storage"
-                  ></label>
-                </html:div>
-                <html:input
-                  type="text"
-                  id="gpt-chat-storage-directory"
-                  class="gpt-chat-storage-directory"
-                  readonly="readonly"
-                  aria-readonly="true"
-                />
-                <html:div class="gpt-chat-storage-actions">
-                  <html:button
-                    type="button"
-                    id="gpt-chat-storage-choose"
-                    class="gpt-chat-storage-choose"
-                  >
-                    <html:span id="gpt-chat-storage-choose-icon"></html:span>
-                    <html:span data-pref-l10n="pref-chat-storage-choose"
-                      >Choose</html:span
-                    >
-                  </html:button>
-                  <html:button
-                    type="button"
-                    id="gpt-chat-storage-reset"
-                    class="gpt-chat-storage-reset"
-                    data-pref-tooltip-l10n="pref-chat-storage-reset"
-                    data-pref-aria-l10n="pref-chat-storage-reset"
-                    aria-label="Restore default"
-                    hidden="true"
-                  >
-                    <html:span id="gpt-chat-storage-reset-icon"></html:span>
-                    <html:span data-pref-l10n="pref-chat-storage-reset"
-                      >Restore default</html:span
-                    >
-                  </html:button>
-                </html:div>
-                <html:div
-                  id="gpt-chat-storage-status"
-                  class="gpt-chat-storage-status"
-                  role="status"
-                  aria-live="polite"
-                  hidden="true"
-                ></html:div>
-              </html:div>
-            </html:div>
           </html:div>
         </html:div>
       </html:div>
+      <html:div id="zs-storage-status" class="zs-status"></html:div>
+    </html:div>
 
-      <!-- ── 公共底部：连通测试（在模型页签卡片外共享） ── -->
-      <html:div class="gpt-general-actions">
-        <html:div class="gpt-test">
-          <html:div class="gpt-test-head">
-            <html:span id="connectivity-title" class="gpt-test-title"
-              >连通测试</html:span
-            >
-          </html:div>
-          <html:div
-            id="connectivity-result"
-            class="gpt-test-output"
-            role="log"
-            aria-live="polite"
-            ><html:div class="gpt-test-line gpt-test-line--muted"
-              >Click test to start</html:div
-            ></html:div
-          >
-          <html:div class="gpt-test-actions">
-            <html:div class="gpt-test-run-actions">
-              <html:div class="gpt-test-split">
-                <html:button
-                  type="button"
-                  id="test-connectivity"
-                  class="gpt-btn-primary"
-                  >Test chat</html:button
-                >
-                <html:button
-                  type="button"
-                  id="connectivity-scope-toggle"
-                  class="gpt-btn-primary"
-                  aria-haspopup="menu"
-                  aria-expanded="false"
-                  aria-controls="connectivity-scope"
-                  data-pref-aria-l10n="pref-connectivity-choose-scope"
-                  aria-label="Choose test scope"
-                ></html:button>
-              </html:div>
-              <html:button id="cancel-connectivity" hidden="true"
-                >Cancel</html:button
-              >
-              <html:button id="copy-connectivity" hidden="true"
-                >Copy</html:button
-              >
-            </html:div>
-            <html:button id="test-help">Help</html:button>
-          </html:div>
-          <html:div
-            id="connectivity-embedding-note"
-            class="gpt-test-note"
-            hidden="true"
-          ></html:div>
-          <popupset>
-            <menupopup
-              id="connectivity-scope"
-              aria-labelledby="connectivity-title"
-            >
-              <menuitem
-                id="connectivity-scope-chat"
-                type="radio"
-                name="connectivity-scope"
-                data-scope="chat"
-                checked="true"
-                data-pref-label-l10n="pref-connectivity-test-chat"
-                label="Test chat"
-              />
-              <menuitem
-                id="connectivity-scope-embedding"
-                type="radio"
-                name="connectivity-scope"
-                data-scope="embedding"
-                data-pref-label-l10n="pref-connectivity-test-embedding"
-                label="Test embedding"
-              />
-              <menuitem
-                id="connectivity-scope-all"
-                type="radio"
-                name="connectivity-scope"
-                data-scope="all"
-                data-pref-label-l10n="pref-connectivity-test-all"
-                label="Test all"
-              />
-            </menupopup>
-          </popupset>
-        </html:div>
+    <html:div class="zs-card">
+      <html:h2 class="zs-card-title" data-l10n-id="pref-prompts-title"
+        >Prompts</html:h2
+      >
+      <html:label for="zs-system-prompt" data-l10n-id="pref-system-prompt"
+        >System prompt</html:label
+      >
+      <html:textarea
+        id="zs-system-prompt"
+        class="zs-field"
+        rows="4"
+        data-pref="zoteroscribe.prompt.system"
+        spellcheck="true"
+      />
+      <html:label for="zs-prompt-list" data-l10n-id="pref-quick-prompts"
+        >Quick prompts</html:label
+      >
+      <html:select
+        id="zs-prompt-list"
+        class="zs-prompt-list"
+        size="7"
+      ></html:select>
+      <html:div class="zs-actions">
+        <html:button
+          id="zs-add-prompt"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-add"
+          >Add</html:button
+        >
+        <html:button
+          id="zs-edit-prompt"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-edit"
+          >Edit</html:button
+        >
+        <html:button
+          id="zs-delete-prompt"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-delete"
+          >Delete</html:button
+        >
+        <html:button
+          id="zs-up-prompt"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-move-up"
+          >Move up</html:button
+        >
+        <html:button
+          id="zs-down-prompt"
+          class="zs-button"
+          type="button"
+          data-l10n-id="pref-move-down"
+          >Move down</html:button
+        >
       </html:div>
+      <html:div class="zs-hint" data-l10n-id="pref-prompt-hint"
+        >These prompts appear in the chat composer menu.</html:div
+      >
     </html:div>
-  </groupbox>
-
-  <!-- ════════════ Built-in Functions ════════════ -->
-  <groupbox>
-    <html:div id="pro-functions">
-      <html:div class="gpt-card gpt-tab-card">
-        <!-- Tab nav -->
-        <html:div class="gpt-tabs-wrapper">
-          <html:div
-            class="gpt-tabs-nav"
-            data-pref-key="extensions.zotero.zoterogpt.prefs.activeTab"
-          >
-            <html:button
-              class="gpt-tab-btn"
-              data-active="true"
-              data-target="gpt-tab-connector"
-              >Connector</html:button
-            >
-            <html:button class="gpt-tab-btn" data-target="gpt-tab-agent"
-              >Agent</html:button
-            >
-            <html:button
-              class="gpt-tab-btn"
-              data-target="gpt-tab-outline"
-              data-pref-l10n="pref-ai-outline"
-              >AI Outline</html:button
-            >
-            <html:button
-              class="gpt-tab-btn"
-              data-target="gpt-tab-annotation"
-              data-pref-l10n="pref-ai-annotation"
-              >AI Annotation</html:button
-            >
-            <html:button
-              class="gpt-tab-btn"
-              data-target="gpt-tab-canvas"
-              data-pref-l10n="pref-obsidian-canvas"
-              >Obsidian Canvas</html:button
-            >
-            <html:button class="gpt-tab-btn" data-target="gpt-tab-sidepanel"
-              >侧边栏</html:button
-            >
-            <html:button class="gpt-tab-btn" data-target="gpt-tab-reader"
-              >阅读器</html:button
-            >
-            <html:button
-              class="gpt-tab-btn"
-              data-target="gpt-tab-prompts"
-              data-pref-l10n="pref-prompts"
-              >Prompts</html:button
-            >
-            <html:div class="gpt-tab-indicator"></html:div>
-          </html:div>
-          <html:button class="gpt-tab-arrow gpt-tab-prev">&#x2039;</html:button>
-          <html:button class="gpt-tab-arrow gpt-tab-next">&#x203a;</html:button>
-        </html:div>
-
-        <!-- Tab panels -->
-        <html:div class="gpt-card-pad">
-          <!-- ── Tab: 连接器 ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-connector"
-            style="display: block"
-          >
-            <html:div class="tab-info-card gpt-connector-intro">
-              <html:div
-                class="tab-info-icon-wrap tab-icon-connector"
-              ></html:div>
-              <html:div class="tab-info-body">
-                <html:div
-                  class="tab-info-title"
-                  data-pref-l10n="pref-connector-title"
-                  >Zotero GPT Connector</html:div
-                >
-                <html:div
-                  class="tab-info-desc"
-                  id="zotero-gpt-connector-info-desc"
-                  data-pref-l10n="pref-connector-description-extension"
-                  >Use a browser AI session without an API key.</html:div
-                >
-              </html:div>
-            </html:div>
-            <html:div
-              class="gpt-connector-panel pro-function"
-              id="zotero-gpt-connector-card"
-            >
-              <html:div class="gpt-connector-enable-row">
-                <html:div class="gpt-connector-enable-controls">
-                  <html:button
-                    type="button"
-                    class="gpt-connector-button pro-function"
-                    id="help-zotero-gpt-connector"
-                  >
-                    <html:span
-                      class="gpt-connector-icon"
-                      id="zotero-gpt-connector-guide-icon"
-                      aria-hidden="true"
-                    ></html:span>
-                    <html:span data-pref-l10n="pref-connector-setup-guide"
-                      >Usage guide</html:span
-                    >
-                  </html:button>
-                </html:div>
-                <html:div
-                  class="gpt-connector-mode"
-                  role="group"
-                  aria-label="Connection mode"
-                  data-pref-aria-l10n="pref-connector-mode-label"
-                >
-                  <html:button
-                    type="button"
-                    class="pro-function"
-                    id="zotero-gpt-connector-mode-extension"
-                    data-mode="browser-extension"
-                    aria-pressed="false"
-                  >
-                    <html:span
-                      class="gpt-connector-mode-icon tab-icon-connector-mode"
-                      aria-hidden="true"
-                    ></html:span>
-                    <html:span
-                      class="gpt-connector-mode-label"
-                      data-pref-l10n="pref-connector-mode-extension"
-                      >Browser Extension</html:span
-                    >
-                  </html:button>
-                  <html:button
-                    type="button"
-                    class="pro-function"
-                    id="zotero-gpt-connector-mode-script"
-                    data-mode="userscript"
-                    aria-pressed="true"
-                  >
-                    <html:span
-                      class="gpt-connector-mode-icon tab-icon-userscript"
-                      aria-hidden="true"
-                    ></html:span>
-                    <html:span
-                      class="gpt-connector-mode-label"
-                      data-pref-l10n="pref-connector-mode-script"
-                      >Userscript</html:span
-                    >
-                  </html:button>
-                </html:div>
-              </html:div>
-              <menulist
-                native="true"
-                id="zotero-gpt-connector-mode"
-                class="pro-function"
-                preference="extensions.zotero.zoterogpt.ZoteroGPTConnector.mode"
-              >
-                <menupopup>
-                  <menuitem label="Userscript" value="userscript" />
-                  <menuitem
-                    label="Browser Extension"
-                    value="browser-extension"
-                  />
-                </menupopup>
-              </menulist>
-              <html:div class="gpt-connector-status-row">
-                <html:div
-                  class="gpt-connector-status-copy"
-                  aria-live="polite"
-                  aria-atomic="true"
-                >
-                  <html:div class="gpt-connector-status-line"
-                    ><html:span
-                      class="gpt-connector-status-dot"
-                      id="zotero-gpt-connector-live-dot"
-                      data-status="idle"
-                    ></html:span
-                    ><label
-                      id="zotero-gpt-connector-status"
-                      data-pref-l10n="pref-connector-status-not-connected"
-                      >Not connected</label
-                    ></html:div
-                  >
-                  <html:div
-                    class="gpt-connector-status-detail"
-                    id="zotero-gpt-connector-version"
-                    data-pref-l10n="pref-connector-extension-connect-hint"
-                    >Enable the connector on an AI website to connect.</html:div
-                  >
-                </html:div>
-                <html:div class="gpt-connector-actions">
-                  <html:button
-                    type="button"
-                    class="gpt-connector-button pro-function"
-                    id="open-zotero-gpt-connector"
-                    hidden="true"
-                  >
-                    <html:span
-                      class="gpt-connector-icon"
-                      id="zotero-gpt-connector-folder-icon"
-                      aria-hidden="true"
-                    ></html:span>
-                    <html:span data-pref-l10n="pref-connector-open-folder"
-                      >Open extension folder</html:span
-                    >
-                  </html:button>
-                  <html:button
-                    type="button"
-                    class="gpt-connector-button gpt-connector-primary pro-function"
-                    id="zotero-gpt-connector-primary-action"
-                  >
-                    <html:span
-                      class="gpt-connector-icon"
-                      id="zotero-gpt-connector-primary-icon"
-                      aria-hidden="true"
-                    ></html:span>
-                    <html:span
-                      id="zotero-gpt-connector-primary-label"
-                      data-pref-l10n="pref-connector-check-updates"
-                      >Check for updates</html:span
-                    >
-                  </html:button>
-                </html:div>
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: Agent ── -->
-          <html:div
-            class="gpt-tab-content"
-            id="gpt-tab-agent"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div class="tab-info-icon-wrap tab-icon-agent"></html:div>
-              <html:div class="tab-info-body">
-                <html:div class="tab-info-title">Agent（开发中）</html:div>
-                <html:div class="tab-info-desc"
-                  >允许 AI
-                  在对话中自动编写并执行本地代码，完成批量整理、数据查询等复杂任务；开发构建自动启用，生产构建不可用。</html:div
-                >
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: AI Outline ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-outline"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div class="tab-info-icon-wrap tab-icon-outline"></html:div>
-              <html:div class="tab-info-body">
-                <html:div
-                  class="tab-info-title"
-                  data-pref-l10n="pref-ai-outline"
-                  >AI Outline</html:div
-                >
-                <html:div class="tab-info-desc"
-                  >为 PDF 生成结构化 AI
-                  大纲，展示于阅读器侧边栏，支持章节摘要与点击跳转，快速把握全文脉络。</html:div
-                >
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: AI 标注 ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-annotation"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div
-                class="tab-info-icon-wrap tab-icon-annotation"
-              ></html:div>
-              <html:div class="tab-info-body">
-                <html:div
-                  class="tab-info-title"
-                  data-pref-l10n="pref-ai-annotation"
-                  >AI Annotation</html:div
-                >
-                <html:div class="tab-info-desc"
-                  >选中文献后一键生成多维度 AI
-                  评价，自动写入条目注释，辅助文献筛选与精读。</html:div
-                >
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: Obsidian Canvas ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-canvas"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div class="tab-info-icon-wrap tab-icon-canvas"></html:div>
-              <html:div class="tab-info-body">
-                <html:div
-                  class="tab-info-title"
-                  data-pref-l10n="pref-obsidian-canvas"
-                  >Obsidian Canvas</html:div
-                >
-                <html:div class="tab-info-desc"
-                  >将 AI 回答导出为 Obsidian Canvas
-                  画布节点，沉淀到本地知识库。</html:div
-                >
-              </html:div>
-            </html:div>
-            <html:div class="obsidian-settings pro-function">
-              <html:div class="obsidian-setting-row">
-                <label data-pref-l10n="pref-vault-path">Vault path</label>
-                <html:input
-                  id="obsidian-vault-path"
-                  preference="extensions.zotero.zoterogpt.obsidian.dir"
-                ></html:input>
-                <html:button
-                  id="detect-obsidian-vault"
-                  data-pref-l10n="pref-auto-detect"
-                  >Auto Detect</html:button
-                >
-              </html:div>
-              <html:div
-                class="obsidian-setting-row obsidian-setting-row--full-width"
-              >
-                <label data-pref-l10n="pref-subdirectory">Subdirectory</label>
-                <html:input
-                  preference="extensions.zotero.zoterogpt.obsidian.subDir"
-                ></html:input>
-              </html:div>
-              <html:div
-                class="obsidian-setting-row obsidian-setting-row--command"
-              >
-                <label data-pref-l10n="prompt">Prompt</label>
-                <html:button
-                  id="edit-obsidianCanvas-prompt"
-                  data-pref-l10n="pref-edit"
-                  aria-describedby="obsidian-canvas-prompt-info"
-                  >Edit</html:button
-                >
-                <label
-                  id="obsidian-canvas-prompt-info"
-                  class="gpt-info"
-                  value="!"
-                  tabindex="0"
-                  role="note"
-                  data-pref-tooltip-l10n="pref-obsidian-canvas-prompt-tooltip"
-                  tooltiptext="Literature Overview includes a complete built-in prompt. Unless you have specific requirements, you can leave this field blank."
-                  data-pref-aria-l10n="pref-obsidian-canvas-prompt-tooltip"
-                  aria-label="Literature Overview includes a complete built-in prompt. Unless you have specific requirements, you can leave this field blank."
-                ></label>
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: 侧边栏 ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-sidepanel"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div
-                class="tab-info-icon-wrap tab-icon-sidepanel"
-              ></html:div>
-              <html:div class="tab-info-body">
-                <html:div class="tab-info-title">侧边栏面板</html:div>
-                <html:div class="tab-info-desc"
-                  >在阅读器与笔记编辑界面嵌入 GPT
-                  对话侧边栏，无需切换窗口即可提问。</html:div
-                >
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: 阅读器 ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-reader"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div class="tab-info-icon-wrap tab-icon-reader"></html:div>
-              <html:div class="tab-info-body">
-                <html:div
-                  class="tab-info-title"
-                  data-pref-l10n="pref-reader-actions-title"
-                  >阅读器快捷操作</html:div
-                >
-                <html:div
-                  class="tab-info-desc"
-                  data-pref-l10n="pref-reader-actions-description"
-                  >在选区与标注弹窗中运行文本提示词，可直接回答，或创建和更新带
-                  AI 评论的标注；按住 Alt/Option
-                  可将多段选文累加为提问引用。</html:div
-                >
-              </html:div>
-            </html:div>
-          </html:div>
-
-          <!-- ── Tab: Prompts ── -->
-          <html:div
-            class="gpt-tab-content pro-tab-content"
-            id="gpt-tab-prompts"
-            hidden="true"
-            style="display: none"
-          >
-            <html:div class="tab-info-card">
-              <html:div class="tab-info-icon-wrap tab-icon-prompts"></html:div>
-              <html:div class="tab-info-body">
-                <html:div class="tab-info-title">快捷指令 Prompts</html:div>
-                <html:div class="tab-info-desc"
-                  >管理不同作用域的 Prompt，选中文献或 PDF
-                  段落时快速调用；作用域详见<label
-                    is="zotero-text-link"
-                    value="中文文档"
-                    href="https://plugins.muisedestiny.xyz/docs/gpt#p-17slfi5"
-                  ></label
-                  >。</html:div
-                >
-              </html:div>
-            </html:div>
-            <hbox
-              class="virtualized-table-container pro-function"
-              flex="1"
-              align="center"
-            >
-              <html:div style="width: 100%" id="zoterogpt-table-container" />
-            </hbox>
-            <hbox
-              class="pro-function"
-              style="display: flex; justify-content: flex-end"
-            >
-              <html:button id="move-up-prompt" style="margin: 0.5em 0.4em"
-                >↑</html:button
-              >
-              <html:button id="move-down-prompt" style="margin: 0.5em 0.4em"
-                >↓</html:button
-              >
-              <html:button id="edit-prompt" style="margin: 0.5em 0.4em"
-                >Edit</html:button
-              ><html:button style="margin: 0.5em 0 0.5em 0.4em" id="add-prompt"
-                >Add</html:button
-              >
-            </hbox>
-          </html:div>
-        </html:div>
-      </html:div>
-    </html:div>
-  </groupbox>
-
-  <!-- ════════════ About ════════════ -->
-  <groupbox>
-    <h1 class="gpt-about-heading">About</h1>
-    <html:div>
-      <description
-        ><label
-          is="zotero-text-link"
-          value="视频教程"
-          href="https://www.bilibili.com/video/BV17N4y1o7vx"
-        ></label
-      ></description>
-      <description
-        ><label
-          is="zotero-text-link"
-          value="中文文档"
-          href="https://plugins.muisedestiny.xyz/docs/gpt"
-        ></label
-      ></description>
-    </html:div>
-  </groupbox>
+  </html:div>
 </vbox>

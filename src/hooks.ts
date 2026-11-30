@@ -4,8 +4,13 @@ import { config } from "../package.json";
 import { installChatFeature } from "./features/ChatFeature";
 import { installMenuFeature } from "./features/MenuFeature";
 import { installReaderFeature } from "./features/ReaderFeature";
-import { registerPreferences } from "./features/PreferencesPane";
+import {
+  registerPreferencePane,
+  registerPreferences,
+} from "./features/PreferencesPane";
 import type Addon from "./addon";
+
+let readerCleanup: (() => void) | undefined;
 
 async function onStartup(): Promise<void> {
   await Promise.all([
@@ -14,6 +19,12 @@ async function onStartup(): Promise<void> {
     Zotero.uiReadyPromise,
   ]);
   initLocale();
+  await registerPreferencePane();
+  try {
+    readerCleanup = installReaderFeature({ addon: addon as Addon });
+  } catch (error) {
+    logError("[ZoteroScribe] Reader integration failed", error);
+  }
   for (const win of Zotero.getMainWindows()) {
     await onMainWindowLoad(win);
   }
@@ -25,10 +36,12 @@ async function onShutdown(): Promise<void> {
     try {
       cleanup();
     } catch (error) {
-      logError("[ZoteroGPT] feature cleanup failed", win, error);
+      logError("[ZoteroScribe] feature cleanup failed", win, error);
     }
   }
   addon.data.cleanups.clear();
+  readerCleanup?.();
+  readerCleanup = undefined;
   addon.data.alive = false;
   ztoolkit.unregisterAll();
   delete (Zotero as unknown as Record<string, unknown>)[config.addonInstance];
@@ -41,18 +54,12 @@ async function onMainWindowLoad(win: Window): Promise<void> {
     window: win,
   });
   let menuCleanup: (() => void) | undefined;
-  let readerCleanup: (() => void) | undefined;
   try {
     menuCleanup = installMenuFeature({ addon: addon as Addon, window: win });
-    readerCleanup = installReaderFeature({
-      addon: addon as Addon,
-      window: win,
-    });
   } catch (error) {
-    logError("[ZoteroGPT] secondary feature failed", error);
+    logError("[ZoteroScribe] menu feature failed", error);
   }
   const cleanup = () => {
-    readerCleanup?.();
     menuCleanup?.();
     chatCleanup();
   };

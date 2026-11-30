@@ -24,7 +24,7 @@ export function renderMarkdown(source: string): string {
       }
       index += 1;
       html.push(
-        `<pre class="zgp-code"><code${
+        `<pre class="zs-code"><code${
           language ? ` data-language="${escapeHTML(language)}"` : ""
         }>${escapeHTML(code.join("\n"))}</code></pre>`,
       );
@@ -96,16 +96,16 @@ function inline(source: string): string {
   result = result.replace(/`([^`]+)`/g, "<code>$1</code>");
   result = result.replace(
     /\$\$([^$]+)\$\$/g,
-    '<span class="zgp-math">$1</span>',
+    '<span class="zs-math">$1</span>',
   );
   result = result.replace(
     /(^|[^$])\$([^$\n]+)\$/g,
-    '$1<span class="zgp-math">$2</span>',
+    '$1<span class="zs-math">$2</span>',
   );
   result = result.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, alt, url) => {
     const safe = safeURL(url);
     return safe
-      ? `<img alt="${alt}" src="${safe}" class="zgp-image" />`
+      ? `<img alt="${alt}" src="${safe}" class="zs-image" />`
       : escapeHTML(alt);
   });
   result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label, url) => {

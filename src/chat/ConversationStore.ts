@@ -1,4 +1,4 @@
-import { getPref, setPref } from "../utils/prefs";
+import { getPref } from "../utils/prefs";
 import { logError } from "../utils/log";
 import type { ChatMessage } from "../types";
 
@@ -53,8 +53,11 @@ export class ConversationStore {
 
   public async append(message: ChatMessage): Promise<void> {
     this.data.messages.push(message);
-    const limit = Number(getPref("chatNumber") ?? 100);
-    if (Number.isFinite(limit) && limit > 0) {
+    const configuredLimit = Number(getPref("chatNumber") ?? 20);
+    const limit = Number.isFinite(configuredLimit)
+      ? Math.max(1, Math.min(100, configuredLimit))
+      : 20;
+    if (getPref("chatNumber.enabled") !== false) {
       this.data.messages = this.data.messages.slice(-limit * 2);
     }
     this.data.updatedAt = Date.now();
@@ -89,13 +92,12 @@ export class ConversationStore {
         JSON.stringify(this.data, null, 2),
       );
     } catch (error) {
-      logError("[ZoteroGPT] conversation save failed", error);
+      logError("[ZoteroScribe] conversation save failed", error);
     }
   }
 
   public setTitle(title: string): void {
     this.data.title = title.slice(0, 120) || "New conversation";
-    setPref("chatTitle", this.data.title);
   }
 
   public title(): string {

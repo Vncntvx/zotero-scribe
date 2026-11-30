@@ -43,14 +43,10 @@ async function startup({ rootURI }, reason) {
     `${rootURI}/content/scripts/__addonRef__.js`,
     { target: ctx, ignoreCache: true },
   );
-  const pending = Zotero.__addonInstance__.hooks.onStartup();
-  // Zotero 11 awaits plugins sequentially, but uiReadyPromise can wait for an
-  // unloaded library tab. Let later plugins start while our UI wait continues.
-  if (reason === 1 && Number.parseInt(Zotero.version, 10) >= 11) {
-    void pending.catch((error) => Zotero.logError(error));
-    return;
-  }
-  await pending;
+  // Match the Zotero bootstrap/template lifecycle contract: startup must
+  // resolve only after the plugin's UI is initialized. Returning early here
+  // creates races between Zotero's add-on state and our menus/preferences.
+  await Zotero.__addonInstance__.hooks.onStartup();
 }
 
 async function onMainWindowLoad({ window }, reason) {
@@ -63,25 +59,10 @@ async function onMainWindowUnload({ window }, reason) {
   await Zotero.__addonInstance__?.hooks.onMainWindowUnload(window);
 }
 
-function getShutdownWindow() {
-  try {
-    const mainWindow = Zotero.getMainWindow?.();
-    if (mainWindow) return mainWindow;
-  } catch (_error) {
-    // Zotero may clear the main window reference before bootstrap shutdown.
-  }
-
-  try {
-    return Services.appShell?.hiddenDOMWindow;
-  } catch (_error) {
-    return undefined;
-  }
-}
-
-async function shutdown({ id, version, resourceURI, rootURI }, reason) {
-  // APP_SHUTDOWN can follow the main-window unload while Reader, connector,
-  // Pro and process-level listeners are still alive. Always run the addon
-  // shutdown hook so Zotero waits for the complete cleanup chain.
+async function shutdown({ rootURI }, reason) {
+  // Let the process exit handle final teardown on application shutdown. On
+  // disable/uninstall, run the full plugin cleanup before dropping chrome.
+  if (reason === APP_SHUTDOWN) return;
   await Zotero.__addonInstance__?.hooks.onShutdown();
 
   // Cc["@mozilla.org/intl/stringbundle;1"]

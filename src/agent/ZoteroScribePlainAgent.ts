@@ -2,6 +2,7 @@ import { OpenAIClient } from "../llm/OpenAIClient";
 import type { ChatMessage } from "../types";
 import type { ZoteroService } from "../zotero/ZoteroService";
 import { ToolRegistry } from "./tools";
+import { getPref } from "../utils/prefs";
 
 export interface AgentRunOptions {
   onEvent?: (event: {
@@ -23,7 +24,7 @@ interface AgentOptions {
  * Plain tool-calling agent. It owns the tool loop, memory and final answer;
  * the chat view only renders the events it emits.
  */
-export default class ZoteroGPTPlainAgent {
+export default class ZoteroScribePlainAgent {
   public memory: { messages: ChatMessage[]; lastRun?: number };
   public lastFinalAnswer = "";
   public readonly tools: ToolRegistry;
@@ -60,14 +61,18 @@ export default class ZoteroGPTPlainAgent {
   ): Promise<string> {
     this.memory.lastRun = Date.now();
     this.lastFinalAnswer = "";
+    const configuredLimit = Number(getPref("agent.historyLimit") ?? 50);
+    const historyLimit = Number.isFinite(configuredLimit)
+      ? Math.max(1, Math.min(100, configuredLimit))
+      : 50;
     const messages: ChatMessage[] = [
       {
         role: "system",
         content:
-          "You are Awesome GPT's Zotero agent. Use the available tools to inspect the library, PDFs and notes before answering. " +
+          "You are Zotero Scribe's Zotero agent. Use the available tools to inspect the library, PDFs and notes before answering. " +
           "Never invent item IDs or quotes. Ask for approval before any write. Return a concise Markdown answer in the user's language.",
       },
-      ...this.memory.messages.slice(-20),
+      ...this.memory.messages.slice(-historyLimit),
       { role: "user", content: prompt },
     ];
     let finalAnswer = "";
@@ -140,7 +145,9 @@ export default class ZoteroGPTPlainAgent {
       { role: "user", content: prompt },
       { role: "assistant", content: finalAnswer },
     ];
-    this.memory.messages = [...this.memory.messages, ...followUp].slice(-40);
+    this.memory.messages = [...this.memory.messages, ...followUp].slice(
+      -historyLimit * 2,
+    );
     return finalAnswer;
   }
 

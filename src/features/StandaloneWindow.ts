@@ -1,7 +1,8 @@
 import type Addon from "../addon";
+import { config } from "../../package.json";
 import { installChatFeature } from "./ChatFeature";
 
-const WINDOW_TYPE = "zoterogpt-standalone";
+const WINDOW_TYPE = "zoteroscribe-standalone";
 
 /**
  * Opens the dedicated chat window using the same ChatView component as the
@@ -18,7 +19,7 @@ export function openStandaloneChat(addon: Addon): Window | undefined {
   }
   const loadLock = Zotero.Promise.defer();
   const dialog = parent.openDialog(
-    "chrome://zoterogpt/content/standalone.xhtml",
+    `chrome://${config.addonRef}/content/standalone.xhtml`,
     WINDOW_TYPE,
     "chrome,centerscreen,resizable=yes,width=1100,height=760",
     {
