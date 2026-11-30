@@ -38,7 +38,7 @@ tools/verify.mjs          # 业务模块、产物与旧 bundle 残留检查
 docs/                     # 开发说明
 ```
 
-配置单一来源在 `package.json#config`（addonName / addonID / addonRef / addonInstance / prefsPrefix），构建配置在 `zotero-plugin.config.ts`。当前独立身份为 `zotero-scribe@zoterolabs.dev`；更新清单地址为 `https://github.com/Vncntvx/zotero-scribe/releases/download/release/update.json`，发布 `release` 更新清单后生效，不指向原版更新源。
+配置单一来源在 `package.json#config`（addonName / addonID / addonRef / addonInstance / prefsPrefix），构建配置在 `zotero-plugin.config.ts`。当前独立身份为 `zotero-scribe@zoterolabs.dev`；更新清单地址为 `https://github.com/Vncntvx/zotero-scribe/releases/download/update/update.json`，发布 `update` 更新清单后生效，不指向原版更新源。
 
 ## 构建链
 

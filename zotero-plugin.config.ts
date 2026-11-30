@@ -2,6 +2,8 @@ import { defineConfig } from "zotero-plugin-scaffold";
 import pkg from "./package.json";
 
 export default defineConfig({
+  updateURL:
+    "https://github.com/Vncntvx/zotero-scribe/releases/download/update/update.json",
   source: ["src", "addon"],
   dist: ".scaffold/build",
   name: pkg.config.addonName,
