@@ -9,8 +9,10 @@ import {
   registerPreferences,
 } from "./features/PreferencesPane";
 import type Addon from "./addon";
+import { installConnectorServer } from "./connector/server";
 
 let readerCleanup: (() => void) | undefined;
+let connectorCleanup: (() => void) | undefined;
 
 async function onStartup(): Promise<void> {
   await Promise.all([
@@ -20,6 +22,11 @@ async function onStartup(): Promise<void> {
   ]);
   initLocale();
   await registerPreferencePane();
+  try {
+    connectorCleanup = installConnectorServer();
+  } catch (error) {
+    logError("[ZoteroScribe] Connector server failed", error);
+  }
   try {
     readerCleanup = installReaderFeature({ addon: addon as Addon });
   } catch (error) {
@@ -42,6 +49,8 @@ async function onShutdown(): Promise<void> {
   addon.data.cleanups.clear();
   readerCleanup?.();
   readerCleanup = undefined;
+  connectorCleanup?.();
+  connectorCleanup = undefined;
   addon.data.alive = false;
   ztoolkit.unregisterAll();
   delete (Zotero as unknown as Record<string, unknown>)[config.addonInstance];

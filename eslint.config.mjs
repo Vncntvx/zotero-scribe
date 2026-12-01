@@ -3,7 +3,7 @@ import zotero from "@zotero-plugin/eslint-config";
 
 export default [
   {
-    ignores: [".scaffold/**"],
+    ignores: [".scaffold/**", "connector/**"],
   },
   {
     files: ["tools/**/*.mjs"],

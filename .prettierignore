@@ -9,3 +9,6 @@ pnpm-lock.yaml
 
 # Generated build output
 .scaffold
+
+# Vendored userscript
+connector/*.user.js

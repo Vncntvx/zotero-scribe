@@ -12,6 +12,7 @@ import {
   saveCurrentConfig,
 } from "../config/SavedConfigs";
 import { chooseDirectory } from "../utils/directoryPicker";
+import { getConnectorService } from "../connector/ConnectorService";
 
 const PREF_PREFIX = config.prefsPrefix;
 
@@ -843,6 +844,9 @@ function bindAgentSettings(win: Window): void {
 function bindConnectorSettings(win: Window): void {
   const doc = win.document;
   const status = doc.querySelector<HTMLElement>("#zotero-gpt-connector-status");
+  const detail = doc.querySelector<HTMLElement>(
+    "#zotero-gpt-connector-version",
+  );
   const toggle = doc.querySelector<HTMLInputElement>(
     "#zotero-gpt-connector-enable",
   );
@@ -858,6 +862,7 @@ function bindConnectorSettings(win: Window): void {
       '[id^="zotero-gpt-connector-mode-"]',
     ),
   ];
+  const service = getConnectorService();
   const setMode = (mode: string) => {
     setPref("ZoteroScribeConnector.mode", mode);
     for (const button of modeButtons) {
@@ -883,18 +888,64 @@ function bindConnectorSettings(win: Window): void {
     );
   }
   const setStatus = () => {
-    const enabled = Boolean(getPref("ZoteroScribeConnector.enable"));
-    if (status) {
-      status.textContent = enabled
-        ? "Connector 开关已启用；浏览器扩展连接状态由扩展自身报告"
-        : "Connector 未启用";
+    const snapshot = service.snapshot();
+    if (!snapshot.enabled) {
+      if (status) status.textContent = "Connector disabled";
+      if (detail)
+        detail.textContent =
+          "Enable the connector to use a browser AI session.";
+      if (dot) dot.dataset.status = "idle";
+      return;
     }
-    if (dot) dot.dataset.status = enabled ? "connected" : "idle";
+    if (snapshot.mode !== "userscript") {
+      if (status) status.textContent = "Browser extension mode";
+      if (detail) {
+        detail.textContent =
+          "This build exposes the local userscript endpoint; switch to Userscript mode.";
+      }
+      if (dot) dot.dataset.status = "idle";
+      return;
+    }
+    if (!snapshot.connected) {
+      if (status) status.textContent = "Waiting for browser AI";
+      if (detail) {
+        detail.textContent =
+          "Open a supported AI website with the userscript; the connector will appear here.";
+      }
+      if (dot) dot.dataset.status = "idle";
+      return;
+    }
+    if (status) status.textContent = `Connected · ${snapshot.ai}`;
+    if (detail) {
+      const host = snapshot.url
+        ? (() => {
+            try {
+              return new URL(snapshot.url).host;
+            } catch {
+              return snapshot.url;
+            }
+          })()
+        : "";
+      detail.textContent = [
+        snapshot.client,
+        snapshot.version && snapshot.version !== "unknown"
+          ? `v${snapshot.version}`
+          : "",
+        host,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    if (dot) dot.dataset.status = "running";
   };
+  const unsubscribe = service.subscribe(setStatus);
+  win.addEventListener("unload", unsubscribe, { once: true });
   toggle?.addEventListener("command", setStatus);
   toggle?.addEventListener("change", setStatus);
   primary?.addEventListener("click", () => {
-    Zotero.launchURL("https://github.com/Vncntvx/zotero-scribe#connector");
+    Zotero.launchURL(
+      "https://raw.githubusercontent.com/Vncntvx/zotero-scribe/main/connector/Zotero-Scribe-Connector.user.js",
+    );
   });
   guide?.addEventListener("click", () => {
     Zotero.launchURL("https://github.com/Vncntvx/zotero-scribe#connector");
@@ -1023,6 +1074,8 @@ function setChecked(element: Element, checked: boolean): void {
   if (checked) element.setAttribute("checked", "true");
   else element.removeAttribute("checked");
   element.setAttribute("aria-checked", String(checked));
+  const toggle = element.closest(".gpt-full-url-toggle");
+  if (toggle) toggle.setAttribute("data-checked", String(checked));
 }
 
 function isNumericPref(key: string): boolean {

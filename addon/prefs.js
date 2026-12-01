@@ -60,7 +60,7 @@ pref("readerSidePanel.enable", false);
 pref("noteSidePanel.enable", false);
 pref("UI.reader", true);
 pref("reader.continuousSelection.enable", true);
-pref("ZoteroScribeConnector.enable", false);
+pref("ZoteroScribeConnector.enable", true);
 pref("ZoteroScribeConnector.mode", "userscript");
 pref("ZoteroScribeConnector.extensionDir", "");
 pref("ZoteroScribeConnector.extensionAutoUpdate", true);

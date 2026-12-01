@@ -53,7 +53,19 @@ docs/                     # 开发说明
 
 其中保存配置、远程 embeddings 与本地回退、Prompt 增删改排序、连通测试、Agent 权限/历史、Obsidian 路径探测、Reader 选区快捷 Prompt、AI 菜单动作均已有运行时代码。AI 大纲、AI 填充笔记会直接创建带 `Zotero Scribe` 标签的笔记；AI 标注会创建标注建议笔记；文献鸟瞰在配置 Obsidian Vault 后写入 `.canvas` 文件，未配置时保留聊天输出。
 
-Connector 仍需配合浏览器扩展建立实际会话；Reader/Note 侧边栏与 PDF 标注的自动落盘仍处于运行时实现阶段，入口与开关已经恢复，不会伪装成已完成。
+Connector 已接通浏览器 AI 会话：Zotero 在本地服务器注册 `/zoteroscribe` 端点，配套油猴脚本负责从浏览器侧轮询任务并回传流式结果；自定义脚本位于 `connector/Zotero-Scribe-Connector.user.js`。Reader/Note 侧边栏与 PDF 标注的自动落盘仍处于运行时实现阶段，入口与开关已经恢复，不会伪装成已完成。
+
+## Connector
+
+Connector 让已经登录的网页 AI 充当 Zotero Scribe 的模型后端，不经过 API Key。Zotero 在本地 `23119` 端口的 Zotero Server 上注册 `/zoteroscribe`，油猴脚本从 `23100–23199` 扫描该端点，连接后通过 `connect / poll / update / disconnect` 交换会话密钥和任务。
+
+安装步骤：
+
+1. 在 Zotero Scribe 设置的 Connector 页启用 Connector，并选择 Userscript 模式。
+2. 在支持脚本管理器的浏览器中安装 `connector/Zotero-Scribe-Connector.user.js`；也可以从仓库的 raw 地址安装。
+3. 打开脚本覆盖的 AI 网站并保持页面开启。Connector 页显示 `Connected · <AI>` 后，聊天请求会自动走浏览器 AI。
+
+脚本改名、图标、版本、更新地址、DOM 标识、存储键和端点路径均已切换到 Zotero Scribe，避免与旧版同名端点争用。Browser Extension 模式入口保留，但当前本地端点只实现 Userscript 模式。
 
 ## 内置功能，无授权层
 

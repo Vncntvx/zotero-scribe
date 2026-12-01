@@ -52,6 +52,8 @@ const businessModules = [
   "src/chat/ConversationStore.ts",
   "src/chat/Markdown.ts",
   "src/llm/OpenAIClient.ts",
+  "src/connector/ConnectorService.ts",
+  "src/connector/server.ts",
   "src/zotero/ZoteroService.ts",
   "src/agent/ZoteroScribePlainAgent.ts",
   "src/agent/tools.ts",

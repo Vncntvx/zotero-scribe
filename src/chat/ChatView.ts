@@ -1,6 +1,7 @@
 import { config } from "../../package.json";
 import type { AskOptions, ChatMessage, ContextDocument } from "../types";
 import { OpenAIClient } from "../llm/OpenAIClient";
+import { getConnectorService } from "../connector/ConnectorService";
 import { ConversationStore } from "./ConversationStore";
 import { renderMarkdown } from "./Markdown";
 import { getPref, setPref } from "../utils/prefs";
@@ -170,6 +171,17 @@ export class ChatView {
         });
         this.writeAssistant(result, assistant);
         this.appendReasoning(assistant, this.client.lastReasoning);
+        this.setStatus("");
+        return result;
+      }
+      const connector = getConnectorService();
+      if (connector.isAvailable()) {
+        const browserAI = connector.snapshot().ai || "浏览器 AI";
+        this.setStatus(`等待 ${browserAI} 回答…`);
+        const result = await connector.ask(prompt, images, (text) => {
+          this.updateAssistant(assistant, text);
+        });
+        this.writeAssistant(result, assistant);
         this.setStatus("");
         return result;
       }
