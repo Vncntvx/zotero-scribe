@@ -333,7 +333,7 @@ function bindApiControls(win: Window): void {
         : "";
     }
     const label = doc.querySelector<HTMLElement>("#gpt-api-url-label");
-    if (label) label.textContent = full ? "Full URL" : "Base URL";
+    if (label) label.textContent = full ? "Full URL" : "API Base URL";
     if (mode) {
       mode.checked = full;
       mode.toggleAttribute("checked", full);
