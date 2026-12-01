@@ -30,13 +30,32 @@ export class EmbeddingIndex {
     }
   }
 
-  public add(document: EmbeddingDocument): void {
-    this.documents.set(document.id, document);
-    this.vectors.set(document.id, this.embed(document.text));
+  /**
+   * Fill the index with vectors produced by a remote embedding service. The
+   * caller supplies one vector per document in the same order as `documents`.
+   */
+  public buildFromVectors(
+    documents: EmbeddingDocument[],
+    vectors: number[][],
+  ): void {
+    this.vectors.clear();
+    this.documents.clear();
+    documents.forEach((document, index) => {
+      const vector = vectors[index];
+      if (!vector?.length) return;
+      this.documents.set(document.id, document);
+      this.vectors.set(document.id, vector);
+    });
+    if (documents.length && !this.vectors.size) {
+      throw new Error("Embedding service returned no usable vectors.");
+    }
   }
 
   public search(query: string, topK = 8): EmbeddingHit[] {
-    const queryVector = this.embed(query);
+    return this.searchVector(this.embed(query), topK);
+  }
+
+  public searchVector(queryVector: number[], topK = 8): EmbeddingHit[] {
     const hits: EmbeddingHit[] = [];
     for (const [id, vector] of this.vectors) {
       hits.push({

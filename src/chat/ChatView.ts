@@ -169,6 +169,7 @@ export class ChatView {
           },
         });
         this.writeAssistant(result, assistant);
+        this.appendReasoning(assistant, this.client.lastReasoning);
         this.setStatus("");
         return result;
       }
@@ -182,6 +183,7 @@ export class ChatView {
           visualImages,
         );
         this.writeAssistant(visualResult, assistant);
+        this.appendReasoning(assistant, this.client.lastReasoning);
         this.setStatus("");
         return visualResult;
       }
@@ -214,6 +216,7 @@ export class ChatView {
         },
       );
       this.writeAssistant(result || streamed, assistant);
+      this.appendReasoning(assistant, this.client.lastReasoning);
       this.setStatus("");
       return result || streamed;
     } catch (error) {
@@ -376,6 +379,7 @@ export class ChatView {
     bubble.dataset.raw = text;
     bubble.innerHTML = renderMarkdown(text);
     wrapper.appendChild(bubble);
+    if (role === "assistant") wrapper.appendChild(this.messageTools(bubble));
     this.messagesEl?.appendChild(wrapper);
     this.scrollToBottom();
     return bubble;
@@ -393,6 +397,65 @@ export class ChatView {
     element.dataset.raw = text;
     element.innerHTML = renderMarkdown(text);
     this.scrollToBottom();
+  }
+
+  private messageTools(bubble: HTMLElement): HTMLElement {
+    const doc = this.window.document;
+    const tools = doc.createElement("div");
+    tools.className = "zs-message-tools";
+    const copy = doc.createElement("button");
+    copy.type = "button";
+    copy.textContent = "复制";
+    copy.addEventListener("click", () => {
+      const raw = bubble.dataset.raw ?? "";
+      const reasoning = bubble.dataset.reasoning ?? "";
+      const include =
+        getPref("clipboard.preserveReasoning") === true && reasoning;
+      const text = include ? `${raw}\n\n---\n思考过程：\n${reasoning}` : raw;
+      void copyToClipboard(text).then(() => this.setStatus("已复制"));
+    });
+    const save = doc.createElement("button");
+    save.type = "button";
+    save.textContent = "存为笔记";
+    save.hidden = getPref("note.preserveReasoning") !== true;
+    save.addEventListener("click", () => void this.saveAsNote(bubble));
+    tools.append(copy, save);
+    return tools;
+  }
+
+  private appendReasoning(bubble: HTMLElement, reasoning: string): void {
+    const text = String(reasoning ?? "").trim();
+    if (!text) return;
+    bubble.dataset.reasoning = text;
+    const wrapper = bubble.parentElement;
+    if (!wrapper) return;
+    const doc = this.window.document;
+    const details = doc.createElement("details");
+    details.className = "zs-reasoning";
+    const summary = doc.createElement("summary");
+    summary.textContent = "思考过程";
+    const pre = doc.createElement("pre");
+    pre.textContent = text;
+    details.append(summary, pre);
+    wrapper.insertBefore(details, bubble.nextSibling);
+    this.scrollToBottom();
+  }
+
+  private async saveAsNote(bubble: HTMLElement): Promise<void> {
+    const raw = bubble.dataset.raw ?? "";
+    if (!raw.trim()) return;
+    const include = getPref("note.preserveReasoning") === true;
+    const reasoning = bubble.dataset.reasoning ?? "";
+    const html =
+      bubble.innerHTML +
+      (include && reasoning
+        ? `<h3>思考过程</h3><pre>${escapeHTML(reasoning)}</pre>`
+        : "");
+    const note = new Zotero.Item("note");
+    note.setNote(html);
+    note.addTag("Zotero Scribe");
+    await note.saveTx();
+    this.setStatus("已保存为笔记");
   }
 
   private lastAssistant(): HTMLElement | undefined {
@@ -422,6 +485,25 @@ export class ChatView {
     if (!this.messagesEl) return;
     this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
   }
+}
+
+async function copyToClipboard(text: string): Promise<void> {
+  const nav = globalThis.navigator as Navigator & { clipboard?: Clipboard };
+  if (nav?.clipboard?.writeText) {
+    await nav.clipboard.writeText(text);
+    return;
+  }
+  const win = Zotero.getMainWindow() as Window & {
+    Zotero_Utilities?: { copyTextToClipboard?: (value: string) => void };
+  };
+  win?.Zotero_Utilities?.copyTextToClipboard?.(text);
+}
+
+function escapeHTML(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function composePrompt(prompt: string, documents: ContextDocument[]): string {
@@ -489,12 +571,30 @@ const PANEL_CSS = `
   background: var(--fill-quinary, #f0f0f0); overflow-wrap: anywhere;
 }
 .zs-user .zs-bubble { background: var(--accent-blue10, #e8efff); }
+.zs-assistant { flex-wrap: wrap; }
 .zs-assistant .zs-bubble { max-width: 98%; background: transparent; padding: 0; }
+.zs-assistant .zs-message-tools { width: 100%; }
 .zs-bubble :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4) { margin: 0 0 .55em; }
 .zs-bubble pre, .zs-bubble code { font-family: ui-monospace, monospace; }
 .zs-bubble pre { overflow: auto; padding: 8px; background: var(--fill-quinary, #f2f2f2); border-radius: 6px; }
 .zs-bubble a { color: var(--accent-blue, #4072e5); }
 .zs-aux { color: var(--fill-secondary); font-size: 11px; padding: 2px 4px; }
+.zs-message-tools {
+  display: flex; gap: 4px; margin-top: 3px;
+}
+.zs-message-tools button {
+  appearance: none; border: 0; background: transparent; color: var(--fill-secondary, #666);
+  padding: 1px 5px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 11px;
+}
+.zs-message-tools button:hover { background: var(--fill-quinary, #eee); }
+.zs-reasoning {
+  margin-top: 4px; color: var(--fill-secondary, #666); font-size: 11px;
+}
+.zs-reasoning summary { cursor: pointer; }
+.zs-reasoning pre {
+  max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 6px;
+  background: var(--fill-quinary, #f2f2f2); white-space: pre-wrap;
+}
 .zs-agent-event {
   margin-top: 6px; padding: 4px 7px; border-left: 2px solid var(--accent-blue, #4072e5);
   color: var(--fill-secondary, #666); font-size: 11px; background: var(--fill-quinary, #f6f6f6);

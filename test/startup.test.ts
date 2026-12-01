@@ -54,11 +54,27 @@ describe("startup", function () {
       "preferences pane content is empty",
     );
     for (const selector of [
-      "#zs-api-endpoint",
-      "#zs-test-connection",
-      "#zs-prompt-list",
-      "#zs-storage",
-      "#zs-permission",
+      "#gpt-api-input",
+      "#gpt-api-full-url",
+      "#test-connectivity",
+      "#zoteroscribe-table-container",
+      "#gpt-chat-storage-directory",
+      "#zs-agent-permission",
+      "#save-setting",
+      "#test-all-connectivity",
+      "#gpt-embed-api-input",
+      "#gpt-embed-model-input",
+      "#gpt-tab-embeddings",
+      "#gpt-tab-other-params",
+      "#gpt-tab-connector",
+      "#gpt-tab-agent",
+      "#gpt-tab-outline",
+      "#gpt-tab-annotation",
+      "#gpt-tab-canvas",
+      "#gpt-tab-sidepanel",
+      "#gpt-tab-reader",
+      "#gpt-tab-prompts",
+      "#gpt-tab-usage-api",
     ]) {
       assert.isOk(
         container.querySelector(selector),
@@ -66,7 +82,7 @@ describe("startup", function () {
       );
     }
     const endpoint = container.querySelector(
-      "#zs-api-endpoint",
+      "#gpt-api-input",
     ) as HTMLInputElement;
     const originalEndpoint = endpoint.value;
     endpoint.value = "https://example.invalid/v1/chat/completions";
@@ -78,8 +94,52 @@ describe("startup", function () {
     );
     endpoint.value = originalEndpoint;
     endpoint.dispatchEvent(new win.Event("input", { bubbles: true }));
+    const fullUrl = container.querySelector(
+      "#gpt-api-full-url",
+    ) as HTMLInputElement;
+    const originalFullUrl = fullUrl.checked;
+    fullUrl.checked = !originalFullUrl;
+    fullUrl.dispatchEvent(new win.Event("change", { bubbles: true }));
+    assert.equal(
+      Zotero.Prefs.get(`${config.prefsPrefix}.api.urlMode`, true),
+      !originalFullUrl ? "full" : "base",
+      "Full URL switch is not bound to api.urlMode",
+    );
+    fullUrl.checked = originalFullUrl;
+    fullUrl.dispatchEvent(new win.Event("change", { bubbles: true }));
+    const embeddingTab = container.querySelector(
+      '[data-target="gpt-tab-embeddings"]',
+    ) as HTMLButtonElement;
+    embeddingTab.click();
+    assert.equal(
+      (container.querySelector("#gpt-tab-embeddings") as HTMLElement).style
+        .display,
+      "block",
+      "embedding tab did not activate its panel",
+    );
+    assert.equal(
+      (container.querySelector("#gpt-temperature-value") as HTMLElement)
+        .textContent,
+      "0.7",
+      "temperature display duplicated its value",
+    );
+    assert.equal(
+      (
+        container.querySelector(
+          "#gpt-embedding-batch-size-value",
+        ) as HTMLElement
+      ).textContent,
+      "50",
+      "embedding batch size display duplicated its value",
+    );
+    assert.equal(
+      (container.querySelector("#test-connectivity") as HTMLElement)
+        .textContent,
+      "Test vector",
+      "test button did not follow the embedding tab",
+    );
     assert.isAtLeast(
-      container.querySelectorAll("#zs-prompt-list option").length,
+      container.querySelectorAll(".zs-prompt-table tbody tr").length,
       1,
       "quick-prompt table did not render its defaults",
     );

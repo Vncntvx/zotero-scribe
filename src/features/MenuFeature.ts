@@ -1,7 +1,9 @@
+import { config } from "../../package.json";
 import type Addon from "../addon";
 import type { MeetApi } from "../core/Meet";
 import { openStandaloneChat } from "./StandaloneWindow";
 import { getString } from "../utils/locale";
+import { getPref } from "../utils/prefs";
 
 interface FeatureContext {
   addon: Addon;
@@ -20,6 +22,18 @@ export function installMenuFeature({
   const host = doc.querySelector("#zotero-itemmenu");
   const tools = doc.querySelector("#menu_ToolsPopup");
   const created: Element[] = [];
+  const observers = new Map<symbol, Element[]>();
+  const meet = (window as Window & { Meet?: MeetApi }).Meet;
+  const builtinActions = meet?.Global?.builtinActions as
+    | Record<string, (items: unknown[]) => Promise<unknown> | unknown>
+    | undefined;
+
+  const runBuiltin = async (name: string) => {
+    const action = builtinActions?.[name];
+    if (!action || !meet?.Zotero) return;
+    const items = meet.Zotero.selectedItems();
+    await action(items);
+  };
 
   const askSelected = async (prompt: string) => {
     const meet = (window as Window & { Meet?: MeetApi }).Meet;
@@ -37,7 +51,9 @@ export function installMenuFeature({
     menu.setAttribute("label", getString("menu-title"));
     const popup = doc.createXULElement("menupopup");
     popup.id = "zoteroscribe-itemmenu-popup";
-    const entries: Array<[string, string, () => Promise<void> | void]> = [
+    const entries: Array<
+      [string, string, () => Promise<void> | void, string?]
+    > = [
       [
         getString("menu-open-chat"),
         "zoteroscribe-menu-open-chat",
@@ -67,19 +83,50 @@ export function installMenuFeature({
       [
         getString("menu-outline"),
         "zoteroscribe-menu-outline",
-        () =>
-          askSelected(
-            "请为所选文献生成结构化阅读大纲，列出核心论点、证据、方法与可延伸问题。",
-          ),
+        () => runBuiltin("generateAIOutlines"),
+        "AIOutline.enable",
+      ],
+      [
+        getString("menu-ai-annotation"),
+        "zoteroscribe-menu-annotation",
+        () => runBuiltin("generateAIAnnotations"),
+        "AIAnnotation.enable",
+      ],
+      [
+        getString("menu-literature-overview"),
+        "zoteroscribe-menu-overview",
+        () => runBuiltin("generatePDFCanvases"),
+        "obsidianCanvas.enable",
+      ],
+      [
+        getString("menu-ai-notes"),
+        "zoteroscribe-menu-notes",
+        () => runBuiltin("generateAIFilledNotes"),
       ],
     ];
-    for (const [label, id, action] of entries) {
-      const item = doc.createXULElement("menuitem");
+    const featureItems = new Map<string, HTMLElement[]>();
+    for (const [label, id, action, pref] of entries) {
+      const item = doc.createXULElement("menuitem") as HTMLElement;
       item.id = id;
       item.setAttribute("label", label);
+      if (pref) {
+        item.hidden = getPref(pref) === false;
+        const list = featureItems.get(pref) ?? [];
+        list.push(item);
+        featureItems.set(pref, list);
+      }
       item.addEventListener("command", () => void action());
       popup.appendChild(item);
       created.push(item);
+    }
+    for (const [pref, items] of featureItems) {
+      const key = `${config.prefsPrefix}.${pref}`;
+      const handler = () => {
+        const enabled = getPref(pref) !== false;
+        for (const item of items) item.hidden = !enabled;
+      };
+      const symbol = Zotero.Prefs.registerObserver(key, handler, true);
+      observers.set(symbol, items);
     }
     menu.appendChild(popup);
     host.appendChild(menu);
@@ -98,6 +145,9 @@ export function installMenuFeature({
   }
 
   return () => {
+    for (const symbol of observers.keys()) {
+      Zotero.Prefs.unregisterObserver(symbol);
+    }
     for (const node of created) node.remove();
   };
 }

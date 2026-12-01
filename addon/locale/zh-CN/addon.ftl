@@ -15,3 +15,9 @@ reader-summary-prompt = 阅读当前文献《{ $title }》，概括研究问题�
 reader-selection-prompt = 请解释并讨论下面这段选文：
 
 > { $text }
+
+menu-ai-annotation = AI 标注
+
+menu-ai-notes = AI 补全笔记
+
+menu-literature-overview = 文献鸟瞰

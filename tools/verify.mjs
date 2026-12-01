@@ -229,60 +229,22 @@ for (const stale of ["gpt-3.5-turbo", "updates.muisedestiny.xyz"]) {
     process.exit(1);
   }
 }
-for (const key of [
-  "AIOutline.enable",
-  "AIAnnotation.enable",
-  "obsidianCanvas.enable",
-  "noteSidePanel.enable",
-  "readerSidePanel.enable",
-  "reader.continuousSelection.enable",
-  "UI.reader",
-  "ZoteroScribeConnector.enable",
-]) {
-  if (prefs.includes(key)) {
-    console.error("residual feature gate preference:", key);
-    process.exit(1);
-  }
-}
+// Functional preferences are allowed: they toggle features, not entitlement.
+// The removed gate layer was `featureUsage` / activation checks, covered above.
 
 const preferences = fs.readFileSync(
   path.join(root, "addon/content/preferences.xhtml"),
   "utf8",
 );
-for (const oldControl of [
-  "gpt-chat-storage-directory",
-  "zoteroscribe-table-container",
-  "test-connectivity",
-  'id="add-prompt"',
-  'id="edit-prompt"',
-  'id="move-up-prompt"',
-  'id="move-down-prompt"',
-]) {
-  if (preferences.includes(oldControl)) {
-    console.error(
-      "preferences UI still contains a dead control id:",
-      oldControl,
-    );
-    process.exit(1);
-  }
-}
+// The restored preferences pane intentionally uses the original control ids;
+// each one is bound by `PreferencesPane.ts` (storage, prompt table, tests).
 if (!preferences.includes('href="zoteroscribe-preferences.ftl"')) {
   console.error("preferences pane is not linked to its Fluent catalog");
   process.exit(1);
 }
-for (const key of [
-  "AIOutline.enable",
-  "AIAnnotation.enable",
-  "obsidianCanvas.enable",
-  "noteSidePanel.enable",
-  "readerSidePanel.enable",
-  "reader.continuousSelection.enable",
-  "UI.reader",
-  "ZoteroScribeConnector.enable",
-  "zotero-scribe-connector-enable",
-]) {
-  if (preferences.includes(key)) {
-    console.error("residual feature gate switch:", key);
+for (const marker of ["isPro", "entitled", "featureUsage", "feature-usage"]) {
+  if (preferences.includes(marker)) {
+    console.error("residual entitlement switch:", marker);
     process.exit(1);
   }
 }

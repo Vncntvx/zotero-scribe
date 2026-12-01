@@ -25,6 +25,37 @@ declare namespace _ZoteroTypes {
       "chatNumber": number;
       "chatNumber.enabled": boolean;
       "storage.directory": string;
+      "api.protocol": string;
+      "prefs.activeTab.general": string;
+      "prefs.proActiveTab": string;
+      "savedSettings": string;
+      "savedSettings.active": string;
+      "usageStats": string;
+      "embeddings.api": string;
+      "embeddings.secretKey": string;
+      "embeddings.model": string;
+      "embeddings.batchSize": number;
+      "relatedNumber": number;
+      "rag.strategy": string;
+      "promptCacheCountdown": boolean;
+      "clipboard.preserveReasoning": boolean;
+      "note.preserveReasoning": boolean;
+      "AIOutline.enable": boolean;
+      "AIAnnotation.enable": boolean;
+      "obsidianCanvas.enable": boolean;
+      "obsidian.dir": string;
+      "obsidian.subDir": string;
+      "obsidianCanvas.prompt": string;
+      "readerSidePanel.enable": boolean;
+      "noteSidePanel.enable": boolean;
+      "UI.reader": boolean;
+      "reader.continuousSelection.enable": boolean;
+      "ZoteroScribeConnector.enable": boolean;
+      "ZoteroScribeConnector.mode": string;
+      "ZoteroScribeConnector.extensionDir": string;
+      "ZoteroScribeConnector.extensionAutoUpdate": boolean;
+      "ZoteroScribeConnector.extensionUpdateManifest": string;
+      "ZoteroScribeConnector.extensionUpdateState": string;
     };
   }
 }

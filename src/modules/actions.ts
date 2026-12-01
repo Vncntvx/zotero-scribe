@@ -1,5 +1,9 @@
+import { renderMarkdown } from "../chat/Markdown";
+import { getPref } from "../utils/prefs";
+
 interface ActionItem {
   id?: number;
+  parentID?: number;
   getDisplayTitle?: () => string;
   getField?: (field: string) => string;
   getNote?: () => string;
@@ -27,7 +31,7 @@ interface ChatViews {
     prompt: string,
     documents?: ContextDocument[],
     images?: unknown[],
-  ) => Promise<unknown>;
+  ) => Promise<string>;
   show?: () => void;
 }
 
@@ -116,6 +120,89 @@ async function contextDocuments(
   return documents;
 }
 
+async function parentItem(
+  items: ActionItem[],
+): Promise<Zotero.Item | undefined> {
+  const first = items.find((item) => item.isRegularItem?.()) ?? items[0];
+  if (!first?.id) return undefined;
+  const parentID = first.parentID;
+  if (parentID) {
+    try {
+      return (await Zotero.Items.getAsync(parentID)) as Zotero.Item;
+    } catch {
+      return undefined;
+    }
+  }
+  try {
+    return (await Zotero.Items.getAsync(first.id)) as Zotero.Item;
+  } catch {
+    return undefined;
+  }
+}
+
+async function saveActionNote(
+  items: ActionItem[],
+  title: string,
+  markdown: string,
+): Promise<void> {
+  if (!markdown.trim()) return;
+  const note = new Zotero.Item("note");
+  note.setNote(`<h2>${title}</h2>${renderMarkdown(markdown)}`);
+  note.addTag("Zotero Scribe");
+  const parent = await parentItem(items);
+  if (parent) {
+    try {
+      (note as unknown as { parentItemID?: number }).parentItemID = parent.id;
+    } catch {
+      // A standalone note is still useful when the parent is unavailable.
+    }
+  }
+  await note.saveTx();
+}
+
+function canvasFileName(items: ActionItem[]): string {
+  const title =
+    items
+      .map((item) => item.getDisplayTitle?.() || item.getField?.("title") || "")
+      .find(Boolean) || "Zotero Scribe";
+  const safe = title
+    .replace(/[\\/:*?"<>|]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+  return `${safe || "Zotero Scribe"} - AI Canvas.canvas`;
+}
+
+async function writeCanvas(
+  items: ActionItem[],
+  markdown: string,
+): Promise<string | undefined> {
+  const vault = String(getPref("obsidian.dir") ?? "").trim();
+  if (!vault || !markdown.trim()) return undefined;
+  const target = globalThis as unknown as {
+    PathUtils?: { join: (...parts: string[]) => string };
+    IOUtils?: { writeUTF8: (path: string, text: string) => Promise<void> };
+  };
+  if (!target.PathUtils?.join || !target.IOUtils?.writeUTF8) return undefined;
+  const path = target.PathUtils.join(vault, canvasFileName(items));
+  const canvas = {
+    nodes: [
+      {
+        id: "zotero-scribe-ai-canvas",
+        type: "text",
+        text: markdown,
+        x: 0,
+        y: 0,
+        width: 520,
+        height: 720,
+      },
+    ],
+    edges: [],
+  };
+  await target.IOUtils.writeUTF8(path, JSON.stringify(canvas, null, 2));
+  return path;
+}
+
 function noteContext(items: ActionItem[]): string {
   const notes = items
     .filter((item) => typeof item.getNote === "function")
@@ -148,7 +235,7 @@ export function installBuiltinActions({ window }: InstallContext): () => void {
     throw new Error("Chat runtime is not ready for built-in actions.");
   }
   const views = meet.Global.views;
-  const ask = async (prompt: string, items: ActionItem[]) => {
+  const ask = async (prompt: string, items: ActionItem[]): Promise<string> => {
     if (!views || typeof views.ask !== "function") {
       throw new Error("Chat view is not ready.");
     }
@@ -158,37 +245,49 @@ export function installBuiltinActions({ window }: InstallContext): () => void {
       // Showing the panel is best-effort; asking still works when hidden.
     }
     const documents = await contextDocuments(meet, items);
-    return views.ask(prompt, documents, []);
+    return String((await views.ask(prompt, documents, [])) ?? "");
   };
 
   const builtinActions = {
-    generateAIOutlines: (items: ActionItem[]) =>
-      ask(
-        "请为以下文献生成结构化阅读大纲，按章节列出核心论点、方法与结论；引用原文时保留可定位的句子：\n\n" +
+    generateAIOutlines: async (items: ActionItem[]) => {
+      const answer = await ask(
+        "请为以下文献生成结构化阅读大纲，按章节列出核心论点、方法与结论；引用原文时保留可定位的句子。只输出 Markdown 大纲：\n\n" +
           selectedTitles(items),
         items,
-      ),
-    generateAIFilledNotes: (items: ActionItem[]) => {
+      );
+      await saveActionNote(items, "AI 阅读大纲", answer);
+      return answer;
+    },
+    generateAIFilledNotes: async (items: ActionItem[]) => {
       const notes = noteContext(items);
-      return ask(
-        "请根据所选文献和笔记内容补全阅读笔记，区分已有内容与新增内容，不要编造原文没有的结论：\n\n" +
+      const answer = await ask(
+        "请根据所选文献和笔记内容补全阅读笔记，区分已有内容与新增内容，不要编造原文没有的结论。只输出 Markdown 笔记：\n\n" +
           selectedTitles(items) +
           (notes ? `\n\n已有笔记：\n${notes}` : ""),
         items,
       );
+      await saveActionNote(items, "AI 填充笔记", answer);
+      return answer;
     },
-    generateAIAnnotations: (items: ActionItem[]) =>
-      ask(
-        "请针对以下文献给出可定位的标注建议。每条建议必须包含原文逐字句子、标注理由和颜色；只输出可验证的原文句子：\n\n" +
+    generateAIAnnotations: async (items: ActionItem[]) => {
+      const answer = await ask(
+        "请针对以下文献给出可定位的标注建议。每条建议必须包含原文逐字句子、标注理由和颜色；只输出可验证的原文句子。\n\n" +
           selectedTitles(items),
         items,
-      ),
-    generatePDFCanvases: (items: ActionItem[]) =>
-      ask(
+      );
+      await saveActionNote(items, "AI 标注建议", answer);
+      return answer;
+    },
+    generatePDFCanvases: async (items: ActionItem[]) => {
+      const answer = await ask(
         "请生成文献鸟瞰：主题、方法谱系、主要争议与关联文献建议；以结构化 Markdown 输出：\n\n" +
           selectedTitles(items),
         items,
-      ),
+      );
+      const path = await writeCanvas(items, answer);
+      if (!path) return answer;
+      return path;
+    },
   };
 
   meet.Global.builtinActions = builtinActions;

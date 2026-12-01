@@ -49,7 +49,11 @@ docs/                     # 开发说明
 
 ## 设置
 
-「Zotero Scribe」偏好面板只保留有后端实现的字段：API 地址与 URL 模式、API Key、模型、生成参数、Agent 写权限与历史条数、聊天历史限制与存储目录、系统 Prompt 和快捷 Prompt。向量模型、Obsidian、连接器、阅读器侧栏等没有运行时代码的旧选项已删除。
+「Zotero Scribe」偏好面板沿用原版完整布局：General 分为对话模型、向量模型、其它三页，保留保存配置侧栏、全部配置连通测试、Full URL 模式、Reasoning Effort、聊天存储目录、RAG Strategy、Prompt 缓存倒计时开关与复制/保存 reasoning 开关；Pro Functions 区域保留 Connector、Agent、AI Outline、AI Annotation、Obsidian Canvas、侧边栏、阅读器与 Prompts 全部入口，不再按授权状态隐藏。
+
+其中保存配置、远程 embeddings 与本地回退、Prompt 增删改排序、连通测试、Agent 权限/历史、Obsidian 路径探测、Reader 选区快捷 Prompt、AI 菜单动作均已有运行时代码。AI 大纲、AI 填充笔记会直接创建带 `Zotero Scribe` 标签的笔记；AI 标注会创建标注建议笔记；文献鸟瞰在配置 Obsidian Vault 后写入 `.canvas` 文件，未配置时保留聊天输出。
+
+Connector 仍需配合浏览器扩展建立实际会话；Reader/Note 侧边栏与 PDF 标注的自动落盘仍处于运行时实现阶段，入口与开关已经恢复，不会伪装成已完成。
 
 ## 内置功能，无授权层
 
@@ -74,4 +78,4 @@ npm run test         # 在真实 Zotero 中运行启动与内置动作测试（�
 
 ## 隐私
 
-项目不收集或上报功能使用、Token 用量及设备使用数据；相关模块已从源码移除。
+项目不向服务器上报功能使用、Token 用量或设备数据。Usage 面板只读取本机偏好中的累计请求与 Token 计数；清除该偏好即可重置。

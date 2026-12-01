@@ -4,6 +4,9 @@
 // @ts-nocheck
 export type FluentMessageId =
   | 'close-shortcut'
+  | 'menu-ai-annotation'
+  | 'menu-ai-notes'
+  | 'menu-literature-overview'
   | 'menu-open-chat'
   | 'menu-outline'
   | 'menu-standalone'

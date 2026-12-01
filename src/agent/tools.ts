@@ -10,6 +10,8 @@ import {
 import { MemoryStore, type MemorySection } from "../memory/MemoryStore";
 import { WebPageService } from "../web/WebPageService";
 import { EmbeddingIndex } from "../rag/EmbeddingIndex";
+import { EmbeddingClient } from "../rag/EmbeddingClient";
+import { getPref } from "../utils/prefs";
 import { VisionService } from "../vision/VisionService";
 import { LocalFileService } from "../zotero/LocalFileService";
 import type { ZoteroService } from "../zotero/ZoteroService";
@@ -82,6 +84,7 @@ export class ToolRegistry {
   private readonly literature = new LiteratureService();
   private readonly web = new WebPageService();
   private readonly embeddings = new EmbeddingIndex();
+  private readonly embeddingClient = new EmbeddingClient();
   private readonly vision: VisionService;
   private runContext: RunContext = {
     selectedItems: [],
@@ -490,31 +493,49 @@ export class ToolRegistry {
     hybridSearchLibrary: async (args) => {
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("A query is required.");
-      const includeSemantic = args.includeSemantic !== false;
+      const strategy = String(getPref("rag.strategy") ?? "normal");
+      const includeSemantic =
+        typeof args.includeSemantic === "boolean"
+          ? args.includeSemantic
+          : strategy === "hybrid";
       const includeKeyword = args.includeKeyword !== false;
       if (!includeSemantic && !includeKeyword) {
         throw new Error("Enable semantic search, keyword search, or both.");
       }
+      const relatedNumber = Number(getPref("relatedNumber") ?? 20);
+      const topK = clampNumber(Number(args.topK ?? relatedNumber), 1, 30);
       const scores = new Map<number, number>();
       let semanticCount = 0;
       let keywordCount = 0;
       if (includeSemantic) {
         const items = await this.zotero.libraryItems(500);
-        this.embeddings.build(
-          items.map((item) => ({
-            id: Number(item.id),
-            text: `${item.getDisplayTitle?.() ?? ""} ${item.getField?.("abstractNote") ?? ""}`,
-            title: item.getDisplayTitle?.(),
-          })),
-        );
-        const semantic = this.embeddings.search(query, Number(args.topK ?? 10));
-        semanticCount = semantic.length;
-        for (const hit of semantic) scores.set(hit.id, hit.score);
+        const documents = items.map((item) => ({
+          id: Number(item.id),
+          text: `${item.getDisplayTitle?.() ?? ""} ${item.getField?.("abstractNote") ?? ""}`,
+          title: item.getDisplayTitle?.(),
+        }));
+        try {
+          const vectors = await this.embeddingClient.embed(
+            documents.map((document) => document.text),
+          );
+          this.embeddings.buildFromVectors(documents, vectors);
+          const semantic = this.embeddings.searchVector(
+            await this.embeddingClient.embed([query]).then((rows) => rows[0]),
+            topK,
+          );
+          semanticCount = semantic.length;
+          for (const hit of semantic) scores.set(hit.id, hit.score);
+        } catch {
+          this.embeddings.build(documents);
+          const semantic = this.embeddings.search(query, topK);
+          semanticCount = semantic.length;
+          for (const hit of semantic) scores.set(hit.id, hit.score);
+        }
       }
       if (includeKeyword) {
         const keyword = await this.zotero.search(
           query,
-          Number(args.limit ?? 10),
+          Number(args.limit ?? topK),
         );
         keywordCount = keyword.length;
         for (const item of keyword) {
@@ -522,9 +543,10 @@ export class ToolRegistry {
             scores.set(item.id, Math.max(scores.get(item.id) ?? 0, 0.35));
         }
       }
+      const limit = clampNumber(Number(args.limit ?? topK), 1, 50);
       const finalIds = [...scores.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, Math.max(1, Math.min(50, Number(args.limit ?? 10))))
+        .slice(0, limit)
         .map(([id]) => id);
       const resultSetId = this.zotero.results.create(
         finalIds,
@@ -2244,4 +2266,9 @@ function markdownToHTML(markdown: string): string {
     .split(/\n{2,}/)
     .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br />")}</p>`)
     .join("");
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.min(max, Math.round(value)));
 }

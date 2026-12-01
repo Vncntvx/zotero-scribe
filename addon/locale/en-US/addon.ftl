@@ -15,3 +15,9 @@ reader-summary-prompt = Read the current document “{ $title }”. Summarize it
 reader-selection-prompt = Explain and discuss the following passage:
 
 > { $text }
+
+menu-ai-annotation = AI Annotation
+
+menu-ai-notes = AI Filled Notes
+
+menu-literature-overview = Literature Overview

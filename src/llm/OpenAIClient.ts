@@ -1,4 +1,4 @@
-import { getPref } from "../utils/prefs";
+import { getPref, setPref } from "../utils/prefs";
 import { ModelPicker } from "../models/ModelPicker";
 import type {
   ChatCompletion,
@@ -15,10 +15,21 @@ interface RequestMessage {
   name?: string;
 }
 
+interface RawUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+}
+
 interface RawChatResponse {
+  usage?: RawUsage;
   choices?: Array<{
     message?: {
       content?: string | null;
+      reasoning_content?: string | null;
+      reasoning?: string | null;
       tool_calls?: ToolCall[];
     };
     finish_reason?: string;
@@ -31,6 +42,8 @@ interface RawChatResponse {
  * every consumer uses the same URL and parameter rules.
  */
 export class OpenAIClient {
+  public lastReasoning = "";
+
   public async complete(
     messages: ChatMessage[],
     options: ChatOptions = {},
@@ -156,6 +169,7 @@ export class OpenAIClient {
     options: ChatOptions,
     withTools: boolean,
   ): Promise<ChatCompletion> {
+    this.lastReasoning = "";
     const endpoint = this.endpoint();
     const secret = String(getPref("secretKey") ?? "").trim();
     if (!endpoint) throw new Error("请先在设置中填写 API 地址。");
@@ -198,21 +212,54 @@ export class OpenAIClient {
       const raw =
         typeof xhr.response === "string" ? xhr.response : xhr.responseText;
       const data = parseResponseBody(String(raw ?? ""));
+      recordUsage(data.usage);
       const message = data.choices?.[0]?.message;
       if (!message) {
         throw new Error(data.error?.message ?? "API 返回了空响应。");
       }
       const content = textOf(message.content);
+      const reasoning = String(
+        message.reasoning_content ?? message.reasoning ?? "",
+      ).trim();
+      if (reasoning) this.lastReasoning = reasoning;
       if (content && wantsStream && !streamed) options.onToken?.(content);
       return {
         content: content || streamed,
         toolCalls: message.tool_calls ?? [],
         finishReason: data.choices?.[0]?.finish_reason,
+        reasoning,
       };
     } catch (error) {
       throw new Error(apiErrorMessage(error, endpoint), { cause: error });
     }
   }
+}
+
+function recordUsage(usage?: RawUsage): void {
+  if (!usage) return;
+  const current: {
+    requests?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+  } = (() => {
+    try {
+      return JSON.parse(String(getPref("usageStats") ?? "{}"));
+    } catch {
+      return {};
+    }
+  })();
+  setPref(
+    "usageStats",
+    JSON.stringify({
+      requests: Number(current.requests ?? 0) + 1,
+      inputTokens:
+        Number(current.inputTokens ?? 0) +
+        Number(usage.prompt_tokens ?? usage.input_tokens ?? 0),
+      outputTokens:
+        Number(current.outputTokens ?? 0) +
+        Number(usage.completion_tokens ?? usage.output_tokens ?? 0),
+    }),
+  );
 }
 
 function textOf(content: ChatMessage["content"] | null | undefined): string {

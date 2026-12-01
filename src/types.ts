@@ -27,6 +27,7 @@ export interface ChatCompletion {
   content: string;
   toolCalls: ToolCall[];
   finishReason?: string;
+  reasoning?: string;
 }
 
 export interface ChatOptions {
